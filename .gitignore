@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# FalseGreen runtime (secret-scanned before commit; only sanitized logs committed)
+runs/*.jsonl
+runs/*.db
+runs/*.db-wal
+runs/*.db-shm
+runs/work/
+*.patch.local
+
+# Secrets
+.env
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
