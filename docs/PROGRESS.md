@@ -24,9 +24,8 @@
   -> ACCEPTED, report at runs/run-94c6649ac47f/report.md
 
 ## Blocked external dependencies
-- GEMINI_API_KEY / SONAR_* / FG_* caps: NOT set in env (user: will set).
-  Live Gemini triage, Tirion worker probe, Sonar scans blocked until set.
-- Sonar project + event gate on main: needs published main + SonarCloud setup.
+- Paid Gemini triage and Tirion probes require separate approval.
+- GitHub reports a neutral SonarCloud check on main `7326384`; not evidence of a passing gate.
 - Qualifying 6h run: needs authorized target + launch approval (not started).
 
 ## Outstanding defects / gaps
@@ -46,32 +45,30 @@
   finished via resume. HTML report rendered from demo ledger (506 bytes).
 
 ## Humanize benchmark (upstream python-humanize/humanize @ 064703f)
-- User fork dhanush-sathish/humanizer @ 772ddef is blader/humanizer
-  (skill repo, 1 script) - WRONG TARGET. Correct fork needed.
+- GitHub confirmed `dhanush-sathish/humanizer` at `772ddef05eaca885ea74a24eb3ff56c96a200a3b`
+  is a fork of `blader/humanizer`, not the Python package. `gh api repos/dhanush-sathish/humanize`
+  returned 404 (exit 1). Do not attribute upstream measurements to the fork.
 - Upstream benchmark (Docker, free): baseline 747 passed/148 skipped
   exit 0 (~16.1s). 320 sites (CONST165 CMP74 ARITH47 BOOL34).
   Sample 16: 14 killed, 2 survived, median 15.88s.
 - Full sweep ~1.4h; pipeline total ~4.1-4.5h = SHORT of 7-8h.
   Needs operator expansion and/or second module set (no padding).
-- Caps verified: GEMINI USD 5, TIRION USD 1. Keys all SET except
-  SONAR_PROJECT_KEY_TARGET (empty). Sonar CI fix written locally
-  (sonar-project.properties + workflows/sonar.yml), uncommitted.
+- Last verified caps: Gemini USD 5, Tirion USD 1. SONAR_PROJECT_KEY_TARGET was empty.
 
-## Quality gate fix (local, uncommitted)
-- Coverage: Python 41 passed, 94% total (all files >=87%; symlink
-  branches resolve on Linux CI). TS 16/16, tools.ts ~97%, workflow.ts ~95%.
-- Security: PATH passthrough removed (absolute-bin-only contract,
-  relative paths refused); assertion-free tests now use doesNotThrow.
-- No gate settings touched.
+## Current milestone: PR #1 quality gate
+- `41afd4e` added coverage and hardened the Tirion adapter. `700ab86` fixed
+  dependency order in `.github/workflows/{ci,sonar}.yml` using the committed lockfile.
+- [PR #1](https://github.com/dhanush-sathish/FalseGreen/pull/1): 10 passed, 1 failed.
+  `gh api repos/dhanush-sathish/FalseGreen/commits/700ab860ecfb4295aedd8d0d9f07b193acd8ca39/check-runs`
+  (exit 0): SonarCloud failed only on new-code reliability C (A required).
+- Local fix in `engine/tests/test_cli.py`: replace a self-comparison with SHA-256
+  of known input bytes, covering both CRLF and LF content at the same path.
+- `.\.venv\Scripts\python.exe -m pytest engine/tests -q --cov=falsegreen --cov-report=term`
+  (exit 0): 42 passed, 94% local engine coverage. `git diff --check` exited 0.
+  No gate changes. The new test has not been scanned remotely.
 
 ## Exact next action
-User forks python-humanize/humanize; sets SONAR_PROJECT_KEY_TARGET;
-disables Sonar Automatic Analysis + adds GitHub secrets; approves
-bounded paid probes (Gemini/Tirion) and operator expansion commit.
-
-## Sonar diagnosis (local evidence, head 2959184)
-- Check annotations: scan step exit 3 + "without SONAR_TOKEN" warning
-  => repo secrets missing. Node 20 runner warnings only, non-failing.
-- Scanner warning: v5 unsupported/vulnerable => workflow bumped to v6
-  locally (uncommitted).
-Then benchmark-on-fork SHA, live probes, launch approval.
+After fresh publication approval, review and push the test fix to `worktree-1` and
+verify the new SHA's SonarCloud verdict before considering any merge. Separately,
+confirm an accessible fork of `python-humanize/humanize` and pin it before target setup.
+Paid probes and the qualifying run remain on hold.

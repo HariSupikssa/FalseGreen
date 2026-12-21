@@ -1,4 +1,5 @@
 """CLI coverage: every command's blocked + happy paths (no Docker needed)."""
+import hashlib
 import json
 import os
 import shutil
@@ -72,14 +73,20 @@ def test_simulate_ok_and_report_resume(tmp_path):
     assert "simulation: true" in md
 
 
-def test_report_unknown_run_blocked_and_sha(tmp_path):
+def test_report_unknown_run_blocked(tmp_path):
     from falsegreen import ledger
-    from falsegreen.cli import spec_sha_of_file
     db = tmp_path / 'ledger.db'
     ledger.init_db(str(db))
     blocked_of(runner.invoke(app, ['report', 'ghost', '--root', str(tmp_path)]), 'report')
-    assert spec_sha_of_file(os.path.join(FIX, 'spec.md')) == \
-        spec_sha_of_file(os.path.join(FIX, 'spec.md'))
+
+
+def test_spec_sha_tracks_exact_file_bytes(tmp_path):
+    from falsegreen.cli import spec_sha_of_file
+
+    spec = tmp_path / 'spec.md'
+    for content in (b'R1: discount >= 1000\r\n', b'R1: discount >= 1000\n'):
+        spec.write_bytes(content)
+        assert spec_sha_of_file(str(spec)) == hashlib.sha256(content).hexdigest()
 
 
 def test_report_empty_ledger_blocked(tmp_path):
