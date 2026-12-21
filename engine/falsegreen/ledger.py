@@ -225,16 +225,12 @@ def reserve_budget(conn, ledger_name: str, scopes: list, amount_micros: int) -> 
         for scope, scope_id in scopes:
             if not scope_id:
                 raise ValueError('budget scope_id must be non-null')
-            row = conn.execute(
-                'SELECT cap_micros, reserved_micros, spent_micros FROM budgets '
-                'WHERE ledger=? AND scope=? AND scope_id=?',
-                (ledger_name, scope, scope_id)).fetchone()
-            if row is None or row[0] <= 0:
-                raise BudgetBlocked(f'{ledger_name}/{scope} cap disabled or missing')
-            if row[1] + row[2] + amount_micros > row[0]:
-                raise BudgetBlocked(f'{ledger_name}/{scope} cap exhausted')
-        for scope, scope_id in scopes:
-            conn.execute(
+            # The first statement is a write. Recheck capacity inside each
+            # UPDATE so a concurrent reservation cannot use a stale balance.
+            cur = conn.execute(
                 'UPDATE budgets SET reserved_micros = reserved_micros + ? '
-                'WHERE ledger=? AND scope=? AND scope_id=?',
-                (amount_micros, ledger_name, scope, scope_id))
+                'WHERE ledger=? AND scope=? AND scope_id=? AND cap_micros>0 '
+                'AND reserved_micros + spent_micros + ? <= cap_micros',
+                (amount_micros, ledger_name, scope, scope_id, amount_micros))
+            if cur.rowcount != 1:
+                raise BudgetBlocked(f'{ledger_name}/{scope} cap missing, disabled or exhausted')

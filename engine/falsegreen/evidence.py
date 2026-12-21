@@ -7,15 +7,20 @@ derived from the target: anything about cancelled-order loyalty points
 unrelated section text never supports a claim.
 """
 import hashlib
+import re
 
 
 def _section(spec_text: str, rule: str) -> str:
-    marker = f"## {rule}"
-    start = spec_text.find(marker)
-    if start < 0:
-        return ""
-    nxt = spec_text.find("\n## ", start + len(marker))
-    return spec_text[start:] if nxt < 0 else spec_text[start:nxt]
+    bodies = []
+    active = False
+    for line in spec_text.splitlines():
+        if line.startswith("## "):
+            active = bool(re.match(r"^## +"+ re.escape(rule) + r"(?:\s|$)", line))
+            if active:
+                bodies.append([])
+        elif active:
+            bodies[-1].append(line)
+    return "\n".join(bodies[0]) if len(bodies) == 1 else ""
 
 
 def verify_quote(spec_text: str, quote: str, rule: str = "R1") -> bool:
@@ -37,5 +42,9 @@ def decide(spec_text: str, claim_quote: str, rule: str = "R1",
     if not verify_quote(spec_text, claim_quote, rule):
         return {"verdict": "needs_human", "confidence": "LOW",
                 "reason": "quoted evidence not found in the claimed spec rule"}
+    subj = subject.strip().split()[0] if subject.strip() else ""
+    if subj and subj not in _section(spec_text, rule):
+        return {"verdict": "needs_human", "confidence": "LOW",
+                "reason": "subject not bound to the claimed spec rule"}
     return {"verdict": "killable", "confidence": "HIGH",
             "reason": f"quote verified inside spec {rule}"}

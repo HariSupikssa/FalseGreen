@@ -177,3 +177,103 @@ def test_verify_patch_tree_rejects_binary(tmp_path):
     after = {'shop.py': 'a', 'tests/test_x.py': 'zz'}
     delta_reasons = patchutil.verify_patch_tree(before, after, str(tmp_path))
     assert any('binary' in r for r in delta_reasons)
+
+
+def test_preview_is_unverified_and_applies(tmp_path):
+    import shutil
+    import subprocess
+    from contextlib import closing
+    from pathlib import Path
+    from falsegreen import report, simulate
+
+    repo = tmp_path / "fixtures" / "sample_shop"
+    shutil.copytree(Path(__file__).resolve().parents[2] / "fixtures" / "sample_shop", repo)
+    first = simulate.run_simulation(str(tmp_path))
+    assert len(first["boundary"]) == 1 and first["r5"]["verdict"] == "needs_human"
+    assert first["boundary"][0]["replacement"] == "GtE->Gt"
+    assert "+    assert discount_eligible(1000) is True" in first["patch"]
+    assert Path(first["patch_path"]).read_bytes() == first["patch"].encode()
+    md = Path(first["report_path"])
+    with closing(ledger.connect(str(md.parent / "ledger.db"))) as conn:
+        assert report.render_markdown(conn, first["run_id"]) == md.read_text(encoding="utf-8")
+        assert "OFFLINE SIMULATION" in md.read_text(encoding="utf-8")
+        assert conn.execute("SELECT COUNT(*) FROM mutations WHERE status='UNEXECUTED'").fetchone()[0] == first["sites"]
+        assert conn.execute("SELECT COUNT(*) FROM executions").fetchone()[0] == 0
+        assert conn.execute("SELECT test_diff FROM candidates WHERE status='UNVERIFIED'").fetchone()[0] == first["patch"]
+    with (repo / "shop.py").open("a", encoding="utf-8") as stream:
+        stream.write("\n# another revision\n")
+    second = simulate.run_simulation(str(tmp_path))
+    assert second["run_id"] != first["run_id"]
+    assert second["boundary"][0]["key"] != first["boundary"][0]["key"]
+    with closing(ledger.connect(str(Path(second["report_path"]).parent / "ledger.db"))) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM mutations").fetchone()[0] == second["sites"]
+    before = patchutil.manifest(str(repo))
+    for args in (["--check"], []):
+        subprocess.run(["git", "apply", *args, "-"], cwd=repo, input=second["patch"].encode(), check=True)
+    assert patchutil.verify_patch_tree(before, patchutil.manifest(str(repo)), str(repo)) == []
+    assert "discount_eligible(1000) is True" in (repo / simulate.TARGET).read_text(encoding="utf-8")
+
+
+def test_preview_rejects_shipping_only_and_missing_evidence(tmp_path):
+    import shutil
+    from pathlib import Path
+    from falsegreen import simulate
+    repo = tmp_path / "fixtures" / "sample_shop"
+    shutil.copytree(Path(__file__).resolve().parents[2] / "fixtures" / "sample_shop", repo)
+    for file, old, new in [("shop.py", ">= 1000", "> 1000"),
+                           ("spec.md", simulate.QUOTE, "Ask the business owner.")]:
+        path = repo / file
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original.replace(old, new), encoding="utf-8")
+        try:
+            simulate.run_simulation(str(tmp_path))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid R1 preview accepted")
+        path.write_text(original, encoding="utf-8")
+        assert not (tmp_path / "runs").exists()
+
+
+def test_evidence_rejects_heading_and_prefix_match():
+    spec = "## R10 details\nA longer quote here\n## R1 discount\nA different rule"
+    assert not evidence.verify_quote(spec, "## R1 discount", "R1")
+    assert not evidence.verify_quote(spec, "A longer quote here", "R1")
+
+
+def test_competing_budget_reservations(tmp_path):
+    from contextlib import closing
+    path = str(tmp_path / "race.db")
+    scopes = [("PROJECT", "p"), ("RUN", "r")]
+    with closing(ledger.init_db(path)) as a, closing(ledger.connect(path)) as b:
+        a.executemany("INSERT INTO budgets VALUES ('TEST',?,?,10,0,0)", scopes)
+        a.commit()
+        # Insert a second worker immediately before the first worker writes.
+        interleaved = []
+        def before_write(sql):
+            if sql.startswith("UPDATE budgets") and not interleaved:
+                ledger.reserve_budget(b, "TEST", scopes, 7)
+                interleaved.append(True)
+        a.set_trace_callback(before_write)
+        try:
+            ledger.reserve_budget(a, "TEST", scopes, 7)
+        except ledger.BudgetBlocked:
+            pass
+        else:
+            raise AssertionError("both workers reserved against the same balance")
+        assert interleaved and a.execute("SELECT reserved_micros FROM budgets").fetchall() == [(7,), (7,)]
+
+
+def test_second_budget_failure_rolls_back_first(tmp_path):
+    from contextlib import closing
+    with closing(ledger.init_db(str(tmp_path / "budget.db"))) as conn:
+        conn.execute("INSERT INTO budgets VALUES ('TEST','PROJECT','p',10,0,0)")
+        conn.execute("INSERT INTO budgets VALUES ('TEST','RUN','r',1,0,0)")
+        conn.commit()
+        try:
+            ledger.reserve_budget(conn, "TEST", [("PROJECT", "p"), ("RUN", "r")], 2)
+        except ledger.BudgetBlocked:
+            pass
+        else:
+            raise AssertionError("run budget exceeded")
+        assert conn.execute("SELECT SUM(reserved_micros) FROM budgets").fetchone()[0] == 0

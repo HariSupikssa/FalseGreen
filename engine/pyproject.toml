@@ -21,3 +21,7 @@ dev = ["pytest>=8.2,<9"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "../fixtures"]
+
+[tool.setuptools.packages.find]
+include = ["falsegreen", "falsegreen.*"]
+namespaces = false

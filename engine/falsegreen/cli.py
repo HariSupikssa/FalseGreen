@@ -68,11 +68,22 @@ def patch(run_id: str) -> None:
     blocked("patch", f"no verified patch for run {run_id} yet")
 
 
+@app.command("demo-run")
+def demo_run(root: str = ".") -> None:
+    """Real Docker-executed M1 slice (offline author double, labelled)."""
+    from .demo_run import run as _run
+    result = _run(root)
+    typer.echo(envelope("demo-run", {"status": "ok", **result}))
+
+
 @app.command()
 def simulate(root: str = ".") -> None:
     """LABELLED offline simulation (never a qualifying run)."""
     from .simulate import run_simulation
-    result = run_simulation(root)
+    try:
+        result = run_simulation(root)
+    except (ValueError, OSError, SyntaxError) as exc:
+        blocked("simulate", str(exc))
     typer.echo(envelope("simulate", {"status": "ok", **result}))
 
 
@@ -89,6 +100,8 @@ def report(run_id: str, root: str = ".") -> None:
         md = render_markdown(conn, run_id)
     except ValueError as exc:
         blocked("report", str(exc))
+    finally:
+        conn.close()
     typer.echo(envelope("report", {"status": "ok", "markdown": md}))
 
 

@@ -1,40 +1,95 @@
 /**
- * FalseGreen Omega supervisor workflow helpers (M1).
+ * FalseGreen Omega crew (real SDK, keyless echo providers by default).
  *
- * BLOCKED INTEGRATION: official @future-agi/omega-* 1.5.0 packages are
- * pinned in package.json but not installed/inspected in this environment
- * (Node >=22.18 + npm install pending user approval). No SDK calls are
- * invented here. What exists: per-run checkpoint persistence (atomic
- * temp+rename), a separate dispatch trace, and batch constants. Framework
- * registration/execution lands once the packages can be inspected.
+ * Supervisor agent -> Triage agent, run by AgentWorkflowRunner from
+ * @future-agi/omega-core 1.5.0. Checkpoints are persisted via onCheckpoint
+ * (atomic temp+rename, per-run path); every step event is appended to a
+ * separate dispatch trace so recovery can be audited independently.
+ * Live Gemini replaces the echo model only when GEMINI_API_KEY + a
+ * positive FG_GEMINI_RUN_CAP_MICROS are configured by the owner.
  */
-import { appendFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import {
+  agent,
+  agentStep,
+  defineWorkflow,
+  inputStep,
+  outputStep,
+} from "@future-agi/omega-core";
+import { AgentWorkflowRunner } from "@future-agi/omega-core/workflow";
 
 export function checkpointPath(runId: string): string {
-  return `runs/${runId}/checkpoint.json`;
+  return `runs/${runId}/omega-checkpoint.json`;
 }
 
 export function dispatchTracePath(runId: string): string {
   return `runs/${runId}/dispatch.log`;
 }
 
-export interface Checkpoint {
-  runId: string;
-  stepIndex: number;
-  batchCursor: number;
-  updatedAt: string;
+export const supervisor = agent({
+  name: "FalseGreen Supervisor",
+  instructions:
+    "You lease deterministic mutation work, enforce budgets, and hand survivors to triage. Never invent execution results.",
+});
+
+export const triage = agent({
+  name: "FalseGreen Triage",
+  instructions:
+    "You judge surviving mutants only from cited behavioural evidence. Unsupported claims become needs_human.",
+});
+
+export const crewWorkflow = defineWorkflow({
+  name: "FalseGreen Night Shift",
+  steps: [
+    inputStep("intake"),
+    agentStep("supervisor-step", supervisor),
+    agentStep("triage-step", triage),
+    outputStep("report-step"),
+  ],
+});
+
+export async function runCrew(
+  runId: string,
+  input: string,
+  breakpoints?: { before?: readonly string[]; after?: readonly string[] },
+): Promise<unknown> {
+  const cpPath = checkpointPath(runId);
+  const tracePath = dispatchTracePath(runId);
+  mkdirSync(dirname(cpPath), { recursive: true });
+  const runner = new AgentWorkflowRunner({
+    agents: crewWorkflow.agents.map((a) => ("spec" in a ? a.spec : a)),
+    ...(breakpoints ? { breakpoints } : {}),
+    onCheckpoint: (checkpoint) => {
+      const tmp = `${cpPath}.tmp`;
+      writeFileSync(tmp, JSON.stringify(checkpoint), "utf8");
+      renameSync(tmp, cpPath);
+    },
+    onEvent: (event) => {
+      appendFileSync(
+        tracePath,
+        `${JSON.stringify({ ts: event.timestamp, kind: event.kind, nodeId: event.nodeId ?? null })}\n`,
+        "utf8",
+      );
+    },
+  });
+  return runner.run(crewWorkflow.workflow, { input });
 }
 
-export function saveCheckpointAtomic(path: string, cp: Checkpoint): void {
-  const tmp = `${path}.tmp`;
-  writeFileSync(tmp, JSON.stringify(cp), "utf8");
-  renameSync(tmp, path);
-}
-
-export function recordDispatch(trace: string, entry: object): void {
-  appendFileSync(trace, `${JSON.stringify(entry)}\n`, "utf8");
+export async function resumeCrew(runId: string): Promise<unknown> {
+  const { readFileSync } = await import("node:fs");
+  const checkpoint = JSON.parse(readFileSync(checkpointPath(runId), "utf8"));
+  const runner = new AgentWorkflowRunner({
+    agents: crewWorkflow.agents.map((a) => ("spec" in a ? a.spec : a)),
+    onEvent: (event) => {
+      appendFileSync(
+        dispatchTracePath(runId),
+        `${JSON.stringify({ ts: event.timestamp, kind: event.kind, nodeId: event.nodeId ?? null, via: "resume" })}\n`,
+        "utf8",
+      );
+    },
+  });
+  return runner.resume(crewWorkflow.workflow, { input: "resume" }, { checkpoint });
 }
 
 export const BATCH_SIZE = 10;
-export const STEPS = ["baseline", "mutate-batch"] as const;
-export const OMEGA_INTEGRATION = "blocked: packages not installed/inspected" as const;
