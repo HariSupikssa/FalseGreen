@@ -12,6 +12,7 @@ htmlcov/
 node_modules/
 dist/
 *.tsbuildinfo
+coverage/
 
 # FalseGreen runtime (secret-scanned before commit; only sanitized logs committed)
 runs/*/

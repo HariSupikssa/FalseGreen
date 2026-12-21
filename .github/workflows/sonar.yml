@@ -23,6 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - run: npm --prefix omega ci
       # Generates coverage/lcov.info matching sonar-project.properties.
       - run: npx -y c8@latest --reporter=lcov --reports-dir=coverage npm --prefix omega test
       - uses: SonarSource/sonarqube-scan-action@v6
