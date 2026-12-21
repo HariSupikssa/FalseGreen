@@ -1,0 +1,61 @@
+"""Morning report: pure function of the ledger. Every number traces to rows."""
+
+import json
+import sqlite3
+
+
+def render_markdown(conn: sqlite3.Connection, run_id: str) -> str:
+    found = conn.execute('SELECT phase, config_json FROM runs WHERE id=?', (run_id,)).fetchone()
+    if not found:
+        raise ValueError(f'unknown run id: {run_id}')
+
+    def count(sql: str) -> int:
+        return conn.execute(sql, (run_id,)).fetchone()[0]
+
+    def count_status(status: str) -> int:
+        return conn.execute(
+            "SELECT COUNT(*) FROM mutations WHERE run_id=? AND status=?",
+            (run_id, status),
+        ).fetchone()[0]
+
+    lines = [f"# FalseGreen morning report — run {run_id}", ""]
+    if found[0] == "SIMULATION":
+        config = json.loads(found[1])
+        lines.append("**OFFLINE SIMULATION** (simulation: true)")
+        if "selected" not in config:
+            lines.append("Legacy simulation. Discard synthetic counts and rerun the preview.")
+        else:
+            lines.extend([
+                "No tests ran. The unverified preview uses an offline author double.",
+                "No mutation score or qualifying run evidence is available.", "",
+                f"- Unexecuted mutation sites: {count_status('UNEXECUTED')}",
+                f"- R1 preview at INR 1000 for discount_eligible, site {config['selected']}",
+                f"- Evidence from R1 — {config['quote']}",
+                f"- R5 cancelled orders — {config['r5']['verdict']}",
+                "- Review preview.patch before isolated validation. Sonar status is unscanned.",
+            ])
+        return "\n".join(lines) + "\n"
+    lines.append(f"- Mutations: {count('SELECT COUNT(*) FROM mutations WHERE run_id=?')}")
+    lines.append(f"- Killed: {count_status('KILLED')}")
+    lines.append(f"- Survived: {count_status('SURVIVED')}")
+    lines.append(f"- Needs human: {count_status('NEEDS_HUMAN')}")
+    lines.append(f"- Interruptions: {count('SELECT COUNT(*) FROM interruptions WHERE run_id=?')}")
+    spent = conn.execute(
+        "SELECT COALESCE(SUM(charged_micros),0) FROM model_requests WHERE run_id=?",
+        (run_id,)).fetchone()[0]
+    lines.append(f"- Model spend charged (micros): {spent}")
+    lines.append("")
+    lines.append("Next human action: review NEEDS_HUMAN rows and the test-only patch.")
+    return "\n".join(lines) + "\n"
+
+
+def render_html(conn: sqlite3.Connection, run_id: str) -> str:
+    """Self-contained escaped HTML from the same ledger rows (no server)."""
+    import html as _html
+    md = render_markdown(conn, run_id)
+    return ("<!doctype html><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>FalseGreen run {_html.escape(run_id)}</title>"
+            "<style>body{font-family:system-ui;max-width:44em;margin:1em auto;padding:0 1em}"
+            "pre{white-space:pre-wrap}</style>"
+            f"<pre>{_html.escape(md)}</pre>")

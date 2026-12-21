@@ -1,0 +1,6 @@
+# Sample test image (built only when Docker is authorized/running).
+# Base tag kept floating-minor on purpose until the first authorized build,
+# at which point the pulled digest is recorded here and in the run ledger.
+FROM python:3.12-slim
+RUN pip install --no-cache-dir pytest==8.3.4
+WORKDIR /work

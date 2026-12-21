@@ -1,0 +1,37 @@
+name: sonar
+# CI-based SonarQube Cloud analysis (replaces Automatic Analysis for this
+# repo to avoid duplicate/conflicting analyses). The event quality gate
+# settings are NOT defined here and must never be weakened.
+# Prerequisite (one-time, SonarCloud UI): Project Settings > Analysis
+# Methods > turn OFF "Automatic Analysis" for FalseGreen.
+on:
+  push:
+    branches: [main, worktree-1]
+  pull_request:
+jobs:
+  sonar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ./engine pytest-cov
+      - run: python -m pytest engine/tests fixtures --cov=falsegreen --cov-report=xml:coverage.xml -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm --prefix omega ci
+      # Generates coverage/lcov.info matching sonar-project.properties.
+      - run: npx -y c8@latest --reporter=lcov --reports-dir=coverage npm --prefix omega test
+      - uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
+        with:
+          args: >-
+            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY_FALSEGREEN }}
+            -Dsonar.sources=engine/falsegreen,omega/src

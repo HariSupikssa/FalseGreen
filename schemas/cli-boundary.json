@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "fg-cli/1 envelope",
+  "type": "object",
+  "required": ["cli_version", "command", "status"],
+  "properties": {
+    "cli_version": {"const": "fg-cli/1"},
+    "command": {"enum": ["inspect", "baseline", "mutate", "run-mutant", "validate", "patch", "report"]},
+    "status": {"type": "string"}
+  }
+}
