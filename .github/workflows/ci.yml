@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --experimental-strip-types --test omega/tests/tools.test.mjs
+      - run: node --experimental-strip-types --test omega/tests/tools.test.mjs omega/tests/workflow.test.mjs
       - run: npm --prefix omega install --package-lock-only
       - run: npm --prefix omega ci
       - run: npm --prefix omega run typecheck

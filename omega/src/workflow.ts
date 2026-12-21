@@ -27,6 +27,16 @@ export function dispatchTracePath(runId: string): string {
   return `runs/${runId}/dispatch.log`;
 }
 
+export function saveCheckpointAtomic(cpPath: string, checkpoint: unknown): void {
+  const tmp = `${cpPath}.tmp`;
+  writeFileSync(tmp, JSON.stringify(checkpoint), "utf8");
+  renameSync(tmp, cpPath);
+}
+
+export function appendTrace(tracePath: string, event: unknown): void {
+  appendFileSync(tracePath, `${JSON.stringify(event)}\n`, "utf8");
+}
+
 export const supervisor = agent({
   name: "FalseGreen Supervisor",
   instructions:
@@ -60,18 +70,13 @@ export async function runCrew(
   const runner = new AgentWorkflowRunner({
     agents: crewWorkflow.agents.map((a) => ("spec" in a ? a.spec : a)),
     ...(breakpoints ? { breakpoints } : {}),
-    onCheckpoint: (checkpoint) => {
-      const tmp = `${cpPath}.tmp`;
-      writeFileSync(tmp, JSON.stringify(checkpoint), "utf8");
-      renameSync(tmp, cpPath);
-    },
-    onEvent: (event) => {
-      appendFileSync(
-        tracePath,
-        `${JSON.stringify({ ts: event.timestamp, kind: event.kind, nodeId: event.nodeId ?? null })}\n`,
-        "utf8",
-      );
-    },
+    onCheckpoint: (checkpoint) => saveCheckpointAtomic(cpPath, checkpoint),
+    onEvent: (event) =>
+      appendTrace(tracePath, {
+        ts: event.timestamp,
+        kind: event.kind,
+        nodeId: event.nodeId ?? null,
+      }),
   });
   return runner.run(crewWorkflow.workflow, { input });
 }
@@ -81,13 +86,13 @@ export async function resumeCrew(runId: string): Promise<unknown> {
   const checkpoint = JSON.parse(readFileSync(checkpointPath(runId), "utf8"));
   const runner = new AgentWorkflowRunner({
     agents: crewWorkflow.agents.map((a) => ("spec" in a ? a.spec : a)),
-    onEvent: (event) => {
-      appendFileSync(
-        dispatchTracePath(runId),
-        `${JSON.stringify({ ts: event.timestamp, kind: event.kind, nodeId: event.nodeId ?? null, via: "resume" })}\n`,
-        "utf8",
-      );
-    },
+    onEvent: (event) =>
+      appendTrace(dispatchTracePath(runId), {
+        ts: event.timestamp,
+        kind: event.kind,
+        nodeId: event.nodeId ?? null,
+        via: "resume",
+      }),
   });
   return runner.resume(crewWorkflow.workflow, { input: "resume" }, { checkpoint });
 }

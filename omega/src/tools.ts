@@ -7,6 +7,7 @@
  * unscanned patches stay `unscanned`, never `passed`.
  */
 import { spawn } from "node:child_process";
+import { isAbsolute } from "node:path";
 
 export const CLI_VERSION = "fg-cli/1";
 export const ENGINE_COMMANDS = [
@@ -76,15 +77,25 @@ export interface TirionRunResult {
   blockReason?: string;
 }
 
-/** Bounded Tirion subprocess. Never invoked against real providers here. */
-export function runTirion(argv: string[], timeoutSecs: number): Promise<TirionRunResult> {
+/**
+ * Bounded Tirion subprocess. Never invoked against real providers here.
+ * The caller must supply an ABSOLUTE binary path: this adapter never
+ * reads PATH and never lets the OS resolve the binary through it.
+ * A relative `bin` is refused without spawning anything.
+ */
+export function runTirion(opts: { bin: string; argv: string[]; timeoutSecs: number }): Promise<TirionRunResult> {
+  const { bin, argv, timeoutSecs } = opts;
   const started = Date.now();
-  return new Promise((resolve) => {
-    const child = spawn("tirion", argv, {
-      shell: false, windowsHide: true,
-      // Restricted environment: no inherited secrets. PATH only.
-      env: { PATH: process.env.PATH ?? "" },
+  const fail = (reason: string): Promise<TirionRunResult> =>
+    Promise.resolve({
+      exitCode: null, timedOut: false, stdoutShaInput: "",
+      durationMs: Date.now() - started, blocked: true, blockReason: reason,
     });
+  if (!isAbsolute(bin)) {
+    return fail("refused: tirion binary path must be absolute, no PATH lookup");
+  }
+  return new Promise((resolve) => {
+    const child = spawn(bin, argv, { shell: false, windowsHide: true });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;

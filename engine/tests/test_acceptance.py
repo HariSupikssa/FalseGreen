@@ -170,6 +170,107 @@ def test_docker_classifier_with_fake_launcher():
     assert docker_runner.execute(['docker'], launcher=fake_none)['outcome'] == 'collection'
 
 
+def test_docker_argv_builders_and_digests(tmp_path):
+    import sys
+    from falsegreen import docker_runner
+    src = tmp_path / 's.py'
+    src.write_text('x = 1\n', encoding='utf-8')
+    (tmp_path / 'skip.txt').write_text('x', encoding='utf-8')
+    d1 = docker_runner.tree_digest(str(tmp_path))
+    d2 = docker_runner.tree_digest(str(tmp_path))
+    assert d1 == d2 and len(d1) == 64
+    assert docker_runner.source_digest([('b', b'2'), ('a', b'1')]) == \
+        docker_runner.source_digest([('a', b'1'), ('b', b'2')])
+    collect = docker_runner.collect_argv('r', 't', 1, '/work')
+    assert '--collect-only' in collect and 'falsegreen.run=r' in ' '.join(collect)
+    run = docker_runner.run_argv('r', 't', 2, '/work', ['a.py::t1'], {'PYTHONPATH': '/work/src'})
+    assert 'a.py::t1' in run and 'PYTHONPATH=/work/src' in run
+    assert 'falsegreen.attempt=2' in ' '.join(run)
+    assert docker_runner.cleanup_argv('r7')[-1] == 'label=falsegreen.run=r7'
+    code, timed_out, _out, _err = docker_runner._default_launcher(
+        [sys.executable, '-c', 'import time; time.sleep(5)'], 0.05)
+    assert timed_out and code == -1
+    code, timed_out, _out, err = docker_runner._default_launcher(['no-such-binary-xyz'], 5)
+    assert code == -2 and not timed_out and err
+    missing = docker_runner.execute(['x'], launcher=lambda a, t: (0, False, 'ok', ''),
+                                      expected_ids=['absent-id'])
+    assert missing['outcome'] == 'collection'
+
+
+def test_report_unknown_run_html_and_legacy(tmp_path):
+    from falsegreen import ledger, report
+    conn = ledger.init_db(str(tmp_path / 'fg.db'))
+    try:
+        report.render_markdown(conn, 'missing')
+        raised = False
+    except ValueError:
+        raised = True
+    assert raised
+    conn.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?)",
+                 ('sim9', 's', 'x', 'SIMULATION', 'COMPLETED', 't', 't', 0, '{}'))
+    conn.commit()
+    md = report.render_markdown(conn, 'sim9')
+    assert 'Legacy simulation' in md
+    html = report.render_html(conn, 'sim9')
+    assert html.startswith('<!doctype html>') and '<pre>' in html
+
+
+def test_patchutil_hostile_tree(tmp_path):
+    import os
+    root = tmp_path / 'ws'
+    (root / 'tests').mkdir(parents=True)
+    (root / 'shop.py').write_text('a', encoding='utf-8')
+    (root / '.git').mkdir()
+    (root / '.git' / 'x').write_text('g', encoding='utf-8')
+    (root / 'runs' / 'work').mkdir(parents=True)
+    (root / 'runs' / 'work' / 'q.py').write_text('q', encoding='utf-8')
+    (root / 'tests' / 'test_ok.py').write_text(
+        'def test_ok():\n    assert True is not False\n', encoding='utf-8')
+    link_ok = True
+    try:
+        os.symlink('test_ok.py', root / 'tests' / 'test_link.py')
+        os.symlink('tests', root / 'linkdir', target_is_directory=True)
+    except OSError:
+        link_ok = False
+    m = patchutil.manifest(str(root))
+    assert len(m['tests/test_ok.py']) == 64
+    assert '.git/x' not in m and 'runs/work/q.py' not in m
+    if link_ok:
+        assert m['tests/test_link.py'] == 'link:file'
+        assert m['linkdir/'] == 'link:dir'
+    two = {'added': {'tests/test_a.py': 'x', 'tests/test_b.py': 'y'},
+           'changed': {}, 'removed': []}
+    assert any('exactly one' in r for r in patchutil.check_new_test_only(two))
+    evil = {'added': {'../evil.py': 'x'}, 'changed': {}, 'removed': []}
+    assert any('unsafe-path' in r for r in patchutil.check_new_test_only(evil))
+    tag = {'added': {'tests/test_l.py': 'link:file'}, 'changed': {}, 'removed': []}
+    assert any('file-type' in r for r in patchutil.check_new_test_only(tag))
+    (root / 'tests' / 'test_bin.py').write_bytes(b'a\x00b')
+    binary = {'added': {'tests/test_bin.py': 'zz'}, 'changed': {}, 'removed': []}
+    assert any('binary' in r for r in patchutil.check_new_test_only(binary, str(root)))
+    if link_ok:
+        rl = {'added': {'tests/test_link.py': 'zz'}, 'changed': {}, 'removed': []}
+        assert any('file-type' in r for r in patchutil.check_new_test_only(rl, str(root)))
+    prod = {'added': {'tests/test_n.py': 'c'}, 'changed': {'shop.py': 'z'},
+            'removed': ['old.py']}
+    assert any('production-edit' in r for r in patchutil.check_new_test_only(prod))
+
+
+def test_demo_run_launcher_harmless():
+    import sys
+    from falsegreen import demo_run
+    code, out, _err = demo_run._docker([sys.executable, '--version'])
+    assert code == 0 and 'Python' in out
+
+
+def test_default_launcher_success_path():
+    import sys
+    from falsegreen import docker_runner
+    code, timed_out, out, _err = docker_runner._default_launcher(
+        [sys.executable, '--version'], 30)
+    assert code == 0 and not timed_out and 'Python' in out
+
+
 def test_verify_patch_tree_rejects_binary(tmp_path):
     (tmp_path / 'tests').mkdir()
     (tmp_path / 'tests' / 'test_x.py').write_bytes(b'a\x00b')

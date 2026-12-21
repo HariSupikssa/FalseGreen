@@ -4,10 +4,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { assertBoundary, BoundaryError, tirionArgv } from "../src/tools.ts";
+import { assertBoundary, BoundaryError, runTirion, tirionArgv, unscannedScan } from "../src/tools.ts";
 
 test("assertBoundary accepts a complete envelope", () => {
-  assertBoundary({ cli_version: "fg-cli/1", command: "mutate", status: "ok" });
+  assert.doesNotThrow(() =>
+    assertBoundary({ cli_version: "fg-cli/1", command: "mutate", status: "ok" }));
 });
 
 test("assertBoundary rejects version-only object", () => {
@@ -44,7 +45,38 @@ test("assertBoundary rejects unknown status and array payload", () => {
 });
 
 test("assertBoundary accepts blocked status (typed, never fake ok)", () => {
-  assertBoundary({ cli_version: "fg-cli/1", command: "run-mutant", status: "blocked" });
+  assert.doesNotThrow(() =>
+    assertBoundary({ cli_version: "fg-cli/1", command: "run-mutant", status: "blocked" }));
+});
+
+test("runTirion runs an absolute binary without PATH lookup", async () => {
+  const r = await runTirion({ bin: process.execPath, argv: ["--version"], timeoutSecs: 15 });
+  assert.equal(r.blocked, false);
+  assert.equal(r.exitCode, 0);
+  assert.equal(r.timedOut, false);
+  assert.match(r.stdoutShaInput, /v\d+\.\d+/);
+});
+
+test("runTirion refuses a relative binary without spawning", async () => {
+  const r = await runTirion({ bin: "tirion", argv: ["--version"], timeoutSecs: 15 });
+  assert.equal(r.blocked, true);
+  assert.equal(r.exitCode, null);
+  assert.match(r.blockReason ?? "", /absolute/);
+});
+
+test("runTirion reports a missing absolute binary as blocked", async () => {
+  const missing = process.platform === "win32"
+    ? "C:\\nonexistent-fg-worker-xyz\\tirion.exe"
+    : "/nonexistent-fg-worker-xyz/tirion";
+  const r = await runTirion({ bin: missing, argv: [], timeoutSecs: 15 });
+  assert.equal(r.blocked, true);
+  assert.equal(r.exitCode, null);
+});
+
+test("unscannedScan never claims verification", () => {
+  const s = unscannedScan("repo", "abc123", "patch9");
+  assert.equal(s.state, "unscanned");
+  assert.equal(s.analysisId, undefined);
 });
 
 test("tirionArgv uses literal @file tokens and denies network", () => {

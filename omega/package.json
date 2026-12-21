@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "test": "node --experimental-strip-types --test tests/tools.test.mjs",
+    "test": "node --experimental-strip-types --test tests/tools.test.mjs tests/workflow.test.mjs",
     "workflow": "node dist/workflow.js"
   },
   "dependencies": {

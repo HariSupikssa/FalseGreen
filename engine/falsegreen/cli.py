@@ -36,7 +36,7 @@ def inspect(repo: str) -> None:
 def baseline(repo: str, repeats: int = 2) -> None:
     if not os.path.isdir(repo):
         blocked("baseline", f"repo not found: {repo}")
-    blocked("baseline", "docker runner unavailable: daemon not started (M0.4)")
+    blocked("baseline", "baseline is not yet wired to the Docker runner")
 
 
 @app.command()
@@ -53,14 +53,14 @@ def mutate(spec: str, path: str) -> None:
 
 @app.command("run-mutant")
 def run_mutant(mutation_key: str) -> None:
-    blocked("run-mutant", "docker runner unavailable: daemon not started (M0.4)")
+    blocked("run-mutant", "mutant execution is not yet wired to the Docker runner")
 
 
 @app.command()
 def validate(candidate: str) -> None:
     if not os.path.isfile(candidate):
         blocked("validate", f"candidate not found: {candidate}")
-    blocked("validate", "docker runner unavailable: daemon not started (M0.4)")
+    blocked("validate", "validation is not yet wired to the Docker runner")
 
 
 @app.command()
@@ -110,7 +110,7 @@ def run(repo: str) -> None:
     """User entry point: full M1 run (blocked until Docker + Python exist)."""
     if not os.path.isdir(repo):
         blocked("run", f"repo not found: {repo}")
-    blocked("run", "prerequisites missing: Python 3.12 / Docker daemon (see README)")
+    blocked("run", "full M1 run is not yet wired; use demo-run for the executed slice")
 
 
 @app.command()

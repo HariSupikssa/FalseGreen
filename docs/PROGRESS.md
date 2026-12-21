@@ -57,6 +57,13 @@
   SONAR_PROJECT_KEY_TARGET (empty). Sonar CI fix written locally
   (sonar-project.properties + workflows/sonar.yml), uncommitted.
 
+## Quality gate fix (local, uncommitted)
+- Coverage: Python 41 passed, 94% total (all files >=87%; symlink
+  branches resolve on Linux CI). TS 16/16, tools.ts ~97%, workflow.ts ~95%.
+- Security: PATH passthrough removed (absolute-bin-only contract,
+  relative paths refused); assertion-free tests now use doesNotThrow.
+- No gate settings touched.
+
 ## Exact next action
 User forks python-humanize/humanize; sets SONAR_PROJECT_KEY_TARGET;
 disables Sonar Automatic Analysis + adds GitHub secrets; approves
