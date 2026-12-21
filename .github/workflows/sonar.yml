@@ -25,7 +25,7 @@ jobs:
           node-version: "22"
       # Generates coverage/lcov.info matching sonar-project.properties.
       - run: npx -y c8@latest --reporter=lcov --reports-dir=coverage npm --prefix omega test
-      - uses: SonarSource/sonarqube-scan-action@v5
+      - uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}

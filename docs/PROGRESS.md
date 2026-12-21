@@ -61,4 +61,10 @@
 User forks python-humanize/humanize; sets SONAR_PROJECT_KEY_TARGET;
 disables Sonar Automatic Analysis + adds GitHub secrets; approves
 bounded paid probes (Gemini/Tirion) and operator expansion commit.
+
+## Sonar diagnosis (local evidence, head 2959184)
+- Check annotations: scan step exit 3 + "without SONAR_TOKEN" warning
+  => repo secrets missing. Node 20 runner warnings only, non-failing.
+- Scanner warning: v5 unsupported/vulnerable => workflow bumped to v6
+  locally (uncommitted).
 Then benchmark-on-fork SHA, live probes, launch approval.
