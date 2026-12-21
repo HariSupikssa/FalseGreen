@@ -40,3 +40,7 @@ success is partial. Provider caps default to 0 (disabled).
 `omega/` TS crew · `engine/falsegreen/` deterministic Python · `fixtures/`
 bundled sample · `schemas/` CLI + worker contracts · `runs/` sanitized logs.
 No secrets are committed.
+
+## License
+
+FalseGreen is released under the [MIT License](LICENSE).
