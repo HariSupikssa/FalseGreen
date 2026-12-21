@@ -37,9 +37,12 @@ def tree_digest(root: str) -> str:
     return source_digest(pairs)
 
 
-def _base_argv(run_id: str, task_id: str, attempt: int, workdir: str) -> list:
-    return [
-        "docker", "run", "--rm", "--network", "none",
+def _base_argv(run_id: str, task_id: str, attempt: int, workdir: str,
+               env: dict | None = None) -> list:
+    argv = ["docker", "run", "--rm", "--network", "none"]
+    for key, value in (env or {}).items():
+        argv += ["-e", f"{key}={value}"]
+    return argv + [
         "--cpus", "1", "--memory", "512m", "--read-only",
         "--tmpfs", "/tmp:size=64m",
         "--label", f"falsegreen.run={run_id}",
@@ -55,8 +58,8 @@ def collect_argv(run_id: str, task_id: str, attempt: int, workdir: str) -> list:
 
 
 def run_argv(run_id: str, task_id: str, attempt: int, workdir: str,
-             test_ids: list) -> list:
-    return _base_argv(run_id, task_id, attempt, workdir) + [
+             test_ids: list, env: dict | None = None) -> list:
+    return _base_argv(run_id, task_id, attempt, workdir, env) + [
         "python", "-m", "pytest", "-q"] + list(test_ids)
 
 

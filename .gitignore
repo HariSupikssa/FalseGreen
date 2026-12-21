@@ -25,6 +25,10 @@ runs/work/
 # Secrets
 .env
 
+# Local benchmark targets and Omega runtime state
+targets/
+omega/runs/
+
 # OS / editors
 .DS_Store
 Thumbs.db

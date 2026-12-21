@@ -1,0 +1,3 @@
+# Humanize benchmark image (built locally; deps pinned).
+FROM falsegreen/sample-py312:local
+RUN pip install --no-cache-dir freezegun==1.5.5 pytest-benchmark==5.1.0

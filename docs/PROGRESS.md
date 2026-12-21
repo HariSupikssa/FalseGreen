@@ -45,6 +45,20 @@
   exit 0. Dispatch trace: supervisor finished exactly 1x, triage+report
   finished via resume. HTML report rendered from demo ledger (506 bytes).
 
+## Humanize benchmark (upstream python-humanize/humanize @ 064703f)
+- User fork dhanush-sathish/humanizer @ 772ddef is blader/humanizer
+  (skill repo, 1 script) - WRONG TARGET. Correct fork needed.
+- Upstream benchmark (Docker, free): baseline 747 passed/148 skipped
+  exit 0 (~16.1s). 320 sites (CONST165 CMP74 ARITH47 BOOL34).
+  Sample 16: 14 killed, 2 survived, median 15.88s.
+- Full sweep ~1.4h; pipeline total ~4.1-4.5h = SHORT of 7-8h.
+  Needs operator expansion and/or second module set (no padding).
+- Caps verified: GEMINI USD 5, TIRION USD 1. Keys all SET except
+  SONAR_PROJECT_KEY_TARGET (empty). Sonar CI fix written locally
+  (sonar-project.properties + workflows/sonar.yml), uncommitted.
+
 ## Exact next action
-User sets keys/caps -> bounded Gemini + Tirion probes -> Sonar scan ->
-benchmark target -> qualifying run (separate approval).
+User forks python-humanize/humanize; sets SONAR_PROJECT_KEY_TARGET;
+disables Sonar Automatic Analysis + adds GitHub secrets; approves
+bounded paid probes (Gemini/Tirion) and operator expansion commit.
+Then benchmark-on-fork SHA, live probes, launch approval.
