@@ -9,8 +9,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "test": "node --experimental-strip-types --test tests/tools.test.mjs tests/workflow.test.mjs",
-    "workflow": "node dist/workflow.js"
+    "pretest": "npm run build",
+    "test": "node --test --test-concurrency=1 tests/tools.test.mjs tests/workflow.test.mjs tests/crash.test.mjs tests/execution.test.mjs",
+    "workflow": "node dist/main.js"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0",

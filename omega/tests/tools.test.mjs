@@ -1,10 +1,8 @@
-// Tests against REAL production functions in omega/src/tools.ts.
-// Run: node --experimental-strip-types --test omega/tests/tools.test.mjs
-// (Node >=22.6 type stripping; tools.ts uses erasable syntax only.)
+// npm test builds the production modules before running these tests.
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { assertBoundary, BoundaryError, runTirion, tirionArgv, unscannedScan } from "../src/tools.ts";
+import { assertBoundary, BoundaryError, runTirion, tirionArgv, unscannedScan } from "../dist/tools.js";
 
 test("assertBoundary accepts a complete envelope", () => {
   assert.doesNotThrow(() =>

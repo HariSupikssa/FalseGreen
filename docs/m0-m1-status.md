@@ -1,10 +1,16 @@
 # M0 / M1 status (repair pass)
 
+> Historical snapshot. The original toolchain, Docker and Sonar blockers below
+> are not a current status check. Phase A's fresh-process test used a planned
+> pause, not a forced kill. See [Phase A.1](crash-recovery.md),
+> [Phase B/C](phase-b-c.md) and the [dated progress log](PROGRESS.md)
+> for the later verification.
+
 | # | Check | Result | Evidence |
 |---|-------|--------|----------|
 | M0.1 | Node/npm/Git toolchain | PARTIAL — Node v22.14.0 < required 22.18; npm 11.6.0 ok; git ok; **no Python installed**; Docker client 29.7.2, daemon stopped (user: wait) | shell probes |
 | M0.2 | Omega npm views + pins | PASS — `@future-agi/omega-core`, `omega-sdk`, `omega-memory` all **1.5.0**, engines `node >=22.18.0`; pinned in `omega/package.json` | npm view output |
-| M0.3 | Keyless Omega 2-step + kill/resume | BLOCKED — packages not installed/inspected (Node <22.18). **No SDK calls invented**; per-run checkpoint helpers + dispatch trace exist | `omega/src/workflow.ts` |
+| M0.3 | Keyless Omega 2-step + kill/resume | PASS (Phase A, local) — real `AgentWorkflowRunner` on locked 1.5.0 packages; 15 sample sites discovered once, fresh-process resume compiled the same key; duplicate/changed-input resumes refused; 19/19 Node tests | `omega/src/workflow.ts`, `omega/src/recovery.ts`, `engine/falsegreen/omega_bridge.py` |
 | M0.4 | Docker isolated pytest job | BLOCKED — daemon stopped. Runner argv (network none, labels, caps) implemented, unexecuted | `engine/falsegreen/docker_runner.py` |
 | M0.5 | Tirion headless probe | OFFLINE-PASS — argv vs real functions tested (5/5); bounded `runTirion` subprocess added; live probe needs caps + keys | `omega/tests/tools.test.mjs` 5/5, schema-smoke 5/5 |
 | M0.6 | Gemini via Omega | BLOCKED — needs M0.3 + key + positive cap. Evidence verifier vs pinned spec implemented | `engine/falsegreen/evidence.py` |
