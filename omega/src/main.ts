@@ -1,21 +1,52 @@
-import { loadConfig, realDeps, realWatchIO, runShift } from "./crew.ts";
-import { resumeCrew, runCrew } from "./workflow.ts";
+import { fileURLToPath } from "node:url";
+import { crewWorkflow, resumeCrew, runCrew } from "./workflow.js";
+import { DiagnosticError } from "./tools.js";
+import { checkpointPath, inspectRun, selectionAt } from "./recovery.js";
 
-if (process.argv[2] === "night") {
-  // Unattended entry point: safe to kill at any moment and run again; the ledger remembers.
-  const cfg = loadConfig();
-  await runShift(cfg, realDeps(cfg), realWatchIO(cfg));
-} else if (process.argv[2] === "run-paused") {
-  const out = await runCrew(process.argv[3], "Lease batch, pause after supervisor.", {
-    after: ["supervisor-step"],
-  });
-  console.log(JSON.stringify({ status: "paused-at-checkpoint", output: out }, null, 2));
-} else if (process.argv[2] === "resume") {
-  const out = await resumeCrew(process.argv[3]);
-  console.log(JSON.stringify({ status: "resumed", output: out }, null, 2));
-} else {
-  const runId = process.argv[2] ?? `omega-${Date.now()}`;
-  const input = process.argv[3] ?? "Lease the first mutation batch for the pinned sample.";
-  const out = await runCrew(runId, input);
-  console.log(JSON.stringify({ runId, status: "completed", output: out }, null, 2));
+async function main() {
+  const [mode, runId, ...extra] = process.argv.slice(2);
+  if (mode === "night" && runId === undefined) {
+    // The night crew keeps the repository cwd and uses its own ledger.
+    const { loadConfig, realDeps, realWatchIO, runShift } = await import("./crew.js");
+    const cfg = loadConfig();
+    return runShift(cfg, realDeps(cfg), realWatchIO(cfg));
+  }
+  if (!runId || extra.length || !["start", "run-paused", "diagnostic", "resume", "status", "history"].includes(mode)) {
+    throw new DiagnosticError("Usage: workflow -- diagnostic|start|run-paused|resume|status|history <run-id> (diagnostic only)");
+  }
+  // npm --prefix and a direct node invocation must resolve the same private run.
+  process.chdir(fileURLToPath(new URL("../", import.meta.url)));
+  const { workflow } = crewWorkflow;
+  const snapshot = () => inspectRun(runId, workflow.id, workflow.nodes.map(n => n.id));
+  if (mode === "status" || mode === "history") {
+    const info = snapshot();
+    const { workflowId, status, mutationId, recoveries } = info;
+    const summary = mode === "status" ? info : { runId, workflowId, status, mutationId, recoveries };
+    console.log(JSON.stringify(summary, null, 2));
+    return;
+  }
+  const pause = mode === "start" || mode === "run-paused";
+  const result = mode === "resume" ? await resumeCrew(runId)
+    : await runCrew(runId, "Compile one Sample Shop mutation", pause ? { after: ["discover"] } : undefined);
+  const last = result.checkpoints.at(-1)!;
+  const selected = selectionAt(last);
+  if (!selected || result.status !== (pause ? "waiting" : "succeeded") ||
+      (pause && last.nextNodeIds[0] !== "check")) {
+    throw new DiagnosticError("Unexpected diagnostic frontier");
+  }
+  console.log(JSON.stringify({
+    diagnostic: true, runId, workflowId: result.workflowId, workflowRunId: result.id,
+    status: result.status, count: selected.count, mutationId: selected.mutationId,
+    compiled: last.completedNodeIds.includes("check"), testsExecuted: 0,
+    checkpoint: checkpointPath(runId), checkpointId: last.id, next: last.nextNodeIds,
+    lastCompletedStep: last.completedNodeIds.at(-1), recovery: mode === "resume" ? snapshot().recoveries.at(-1) : undefined,
+  }));
 }
+
+main().catch((error) => {
+  const diagnostic = process.argv[2] !== "night";
+  const fallback = diagnostic ? "Diagnostic unavailable" : "Night crew failed; check configuration and run log";
+  const reason = error instanceof DiagnosticError ? error.message : fallback;
+  console.error(JSON.stringify({ diagnostic, status: "failed", reason }));
+  process.exitCode = 1;
+});

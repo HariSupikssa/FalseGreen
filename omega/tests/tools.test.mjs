@@ -1,10 +1,10 @@
-// Tests against REAL production functions in omega/src/tools.ts.
-// Run: node --experimental-strip-types --test omega/tests/tools.test.mjs
-// (Node >=22.6 type stripping; tools.ts uses erasable syntax only.)
+// npm test builds the production modules before running these tests.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import test from "node:test";
 
-import { assertBoundary, BoundaryError, runTirion, tirionArgv, unscannedScan } from "../src/tools.ts";
+import { assertBoundary, BoundaryError, runTirion, tirionArgv, unscannedScan } from "../dist/tools.js";
 
 test("assertBoundary accepts a complete envelope", () => {
   assert.doesNotThrow(() =>
@@ -55,6 +55,27 @@ test("runTirion runs an absolute binary without PATH lookup", async () => {
   assert.equal(r.exitCode, 0);
   assert.equal(r.timedOut, false);
   assert.match(r.stdoutShaInput, /v\d+\.\d+/);
+});
+
+test("worker scratch space is private, unique and cleaned on success and failure", async () => {
+  const probe = `
+    const fs = require('node:fs');
+    const dir = require('node:os').tmpdir();
+    fs.writeFileSync(require('node:path').join(dir, 'child.txt'), 'test', { flag: 'wx' });
+    console.log(JSON.stringify({ dir, permissions: fs.statSync(dir).mode & 0o077 }));
+    process.exitCode = Number(process.argv[1]);
+  `;
+  const dirs = new Set();
+  for (const code of [0, 1]) {
+    const result = await runTirion({ bin: process.execPath, argv: ["-e", probe, String(code)], timeoutSecs: 15 });
+    assert.equal(result.exitCode, code);
+    const { dir, permissions } = JSON.parse(result.stdoutShaInput);
+    assert.notEqual(dir, tmpdir());
+    if (process.platform !== "win32") assert.equal(permissions, 0);
+    assert.equal(existsSync(dir), false);
+    dirs.add(dir);
+  }
+  assert.equal(dirs.size, 2);
 });
 
 test("runTirion refuses a relative binary without spawning", async () => {

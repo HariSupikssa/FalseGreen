@@ -35,10 +35,24 @@ def render_markdown(conn: sqlite3.Connection, run_id: str) -> str:
                 "- Review preview.patch before isolated validation. Sonar status is unscanned.",
             ])
         return "\n".join(lines) + "\n"
+    if found[0] == "B":
+        config = json.loads(found[1])
+        state = conn.execute('SELECT status FROM runs WHERE id=?', (run_id,)).fetchone()[0]
+        lines.extend([f"- Target: {config['target']} @ {config['pin']}", f"- Status: {state}",
+                      f"- Image: {config['image']}", "- Sonar: unscanned", ""])
+        for (body,) in conn.execute('SELECT body FROM results ORDER BY rowid'):
+            row = json.loads(body)
+            lines.append(f"- {row['ended']} `{row['task']}` attempt {row['attempt']}: "
+                         f"{row['outcome']} ({row.get('passed', 0)} passed; "
+                         f"{row.get('skipped', 0)} skipped; {row.get('collected', 0)} collected)")
+        lines.extend(["", "See executions.jsonl and survivors.json. Survivors require review.", ""])
     lines.append(f"- Mutations: {count('SELECT COUNT(*) FROM mutations WHERE run_id=?')}")
     lines.append(f"- Killed: {count_status('KILLED')}")
     lines.append(f"- Survived: {count_status('SURVIVED')}")
-    lines.append(f"- Needs human: {count_status('NEEDS_HUMAN')}")
+    if found[0] == "B":
+        lines.append(f"- Awaiting evidence review: {count_status('SURVIVED')}")
+    else:
+        lines.append(f"- Needs human: {count_status('NEEDS_HUMAN')}")
     for label, status in (("Killed by a new test", "KILLED_BY_TEST"), ("Awaiting a test", "NEEDS_TEST"),
                           ("Equivalent (no test possible)", "EQUIVALENT"), ("Inconclusive", "INCONCLUSIVE")):
         lines.append(f"- {label}: {count_status(status)}")
@@ -57,7 +71,10 @@ def render_markdown(conn: sqlite3.Connection, run_id: str) -> str:
         (run_id,)).fetchone()[0]
     lines.append(f"- Model spend charged (micros): {'not tracked' if spent is None else spent}")
     lines.append("")
-    lines.append("Next human action: review NEEDS_HUMAN rows and the test-only patch.")
+    if found[0] == "B":
+        lines.append("Next human action: inspect the survivor evidence. Phase B does not generate a patch.")
+    else:
+        lines.append("Next human action: review NEEDS_HUMAN rows and the test-only patch.")
     return "\n".join(lines) + "\n"
 
 

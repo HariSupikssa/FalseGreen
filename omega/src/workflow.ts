@@ -1,106 +1,122 @@
-/**
- * FalseGreen Omega crew (real SDK, keyless echo providers by default).
- *
- * Supervisor agent -> Triage agent, run by AgentWorkflowRunner from
- * @future-agi/omega-core 1.5.0. Checkpoints are persisted via onCheckpoint
- * (atomic temp+rename, per-run path); every step event is appended to a
- * separate dispatch trace so recovery can be audited independently.
- * Live Gemini replaces the echo model only when GEMINI_API_KEY + a
- * positive FG_GEMINI_RUN_CAP_MICROS are configured by the owner.
- */
-import { appendFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+/** Keyless Phase A diagnostic. Echo steps never select a provider or authorize work. */
 import {
-  agent,
-  agentStep,
-  defineWorkflow,
-  inputStep,
-  outputStep,
+  agent, agentStep, decisionStep, defineWorkflow, inputStep, OmegaRuntime, outputStep,
+  tool, ToolRegistry, toolStep, workflowEdge,
 } from "@future-agi/omega-core";
-import { AgentWorkflowRunner } from "@future-agi/omega-core/workflow";
+import { AgentWorkflowRunner, type AgentWorkflowRunnerOptions } from "@future-agi/omega-core/workflow";
+import { compileSample, DiagnosticError, discoverSample, sampleInputs, type SampleInputs } from "./tools.js";
+import { DiagnosticRun } from "./recovery.js";
 
-// runId comes from the command line: allow one plain directory name, never a path.
-function runDir(runId: string): string {
-  if (!/^[\w-]+$/.test(runId)) throw new Error(`invalid run id: ${JSON.stringify(runId)}`);
-  return `runs/${runId}`;
-}
-
-export function checkpointPath(runId: string): string {
-  return `${runDir(runId)}/omega-checkpoint.json`;
-}
-
-export function dispatchTracePath(runId: string): string {
-  return `${runDir(runId)}/dispatch.log`;
-}
-
-export function saveCheckpointAtomic(cpPath: string, checkpoint: unknown): void {
-  const tmp = `${cpPath}.tmp`;
-  writeFileSync(tmp, JSON.stringify(checkpoint), "utf8");
-  renameSync(tmp, cpPath);
-}
-
-export function appendTrace(tracePath: string, event: unknown): void {
-  appendFileSync(tracePath, `${JSON.stringify(event)}\n`, "utf8");
-}
+export { appendTrace, checkpointPath, dispatchTracePath, saveCheckpointAtomic } from "./recovery.js";
+export const BATCH_SIZE = 10;
 
 export const supervisor = agent({
-  name: "FalseGreen Supervisor",
+  name: "FalseGreen Supervisor", model: "echo", tools: [],
   instructions:
     "You lease deterministic mutation work, enforce budgets, and hand survivors to triage. Never invent execution results.",
 });
 
 export const triage = agent({
-  name: "FalseGreen Triage",
+  name: "FalseGreen Triage", model: "echo", tools: [],
   instructions:
     "You judge surviving mutants only from cited behavioural evidence. Unsupported claims become needs_human.",
 });
 
 export const crewWorkflow = defineWorkflow({
-  name: "FalseGreen Night Shift",
+  id: "falsegreen-sample-diagnostic-v1", name: "FalseGreen diagnostic (echo, compile only)",
   steps: [
     inputStep("intake"),
-    agentStep("supervisor-step", supervisor),
-    agentStep("triage-step", triage),
-    outputStep("report-step"),
+    agentStep("supervisor-step", supervisor, { input: "Diagnostic: discover Sample Shop sites for {{input.runId}}." }),
+    toolStep("discover", "fg_discover", { arguments: { run: "{{input.runId}}" } }),
+    toolStep("check", "fg_check", { arguments: { record: "{{nodes.discover.content.record}}" } }),
+    decisionStep("route", { inputFrom: "nodes.check.content" }),
+    agentStep("triage-step", triage, { input: "Diagnostic only: {{nodes.check.content.mutationId}} compiled; no tests ran." }),
+    outputStep("report-step", { inputFrom: "nodes.check.content" }),
+    outputStep("hold", { input: { status: "unverified" } }),
+  ],
+  edges: [
+    workflowEdge("intake", "supervisor-step"),
+    workflowEdge("supervisor-step", "discover"),
+    workflowEdge("discover", "check"),
+    workflowEdge("check", "route"),
+    workflowEdge("route", "triage-step", { kind: "branch", condition: { all: [
+      { path: "output.compiled", equals: true }, { path: "output.testsExecuted", equals: 0 },
+    ] } }),
+    workflowEdge("route", "hold", { kind: "fallback" }),
+    workflowEdge("triage-step", "report-step"),
   ],
 });
 
-export async function runCrew(
-  runId: string,
-  input: string,
-  breakpoints?: { before?: readonly string[]; after?: readonly string[] },
-): Promise<unknown> {
-  const cpPath = checkpointPath(runId);
-  const tracePath = dispatchTracePath(runId);
-  mkdirSync(dirname(cpPath), { recursive: true });
-  const runner = new AgentWorkflowRunner({
+type Breakpoints = AgentWorkflowRunnerOptions["breakpoints"];
+
+function diagnosticRunner(run: DiagnosticRun, inputs: SampleInputs, breakpoints?: Breakpoints) {
+  const tools = new ToolRegistry({ validateInput: true });
+  tools.register(tool({
+    name: "fg_discover", description: "Discover mutation sites in the fixed sample.",
+    annotations: { idempotent: true }, inputSchema: { run: "string" },
+    execute: (args) => {
+      if (args.run !== run.id) throw new DiagnosticError("Mismatched discovery run");
+      return run.engine("discover", () => discoverSample(inputs));
+    },
+  }));
+  tools.register(tool({
+    name: "fg_check", description: "Compile the exact selected mutation in memory without executing it.",
+    annotations: { idempotent: true }, inputSchema: { record: "string" },
+    execute: (args) => {
+      const selected = run.selected;
+      if (!selected || args.record !== selected.record) {
+        throw new DiagnosticError("Mutation does not match discovery");
+      }
+      return run.engine("check", () => compileSample(inputs, selected));
+    },
+  }));
+  const journal = { store: run.store, runId: run.id };
+  return new AgentWorkflowRunner({
+    runtime: new OmegaRuntime({ tools, journal }), journal, durability: "sync",
     agents: crewWorkflow.agents.map((a) => ("spec" in a ? a.spec : a)),
-    ...(breakpoints ? { breakpoints } : {}),
-    onCheckpoint: (checkpoint) => saveCheckpointAtomic(cpPath, checkpoint),
-    onEvent: (event) =>
-      appendTrace(tracePath, {
-        ts: event.timestamp,
-        kind: event.kind,
-        nodeId: event.nodeId ?? null,
-      }),
+    breakpoints,
+    onCheckpoint: (checkpoint, context) => run.save(checkpoint, context.workflowRunId),
+    onEvent: (event) => run.event(event),
   });
-  return runner.run(crewWorkflow.workflow, { input });
 }
 
-export async function resumeCrew(runId: string): Promise<unknown> {
-  const { readFileSync } = await import("node:fs");
-  const checkpoint = JSON.parse(readFileSync(checkpointPath(runId), "utf8"));
-  const runner = new AgentWorkflowRunner({
-    agents: crewWorkflow.agents.map((a) => ("spec" in a ? a.spec : a)),
-    onEvent: (event) =>
-      appendTrace(dispatchTracePath(runId), {
-        ts: event.timestamp,
-        kind: event.kind,
-        nodeId: event.nodeId ?? null,
-        via: "resume",
-      }),
-  });
-  return runner.resume(crewWorkflow.workflow, { input: "resume" }, { checkpoint });
+async function execute(runId: string, request?: string, breakpoints?: Breakpoints) {
+  const { workflow } = crewWorkflow;
+  const run = new DiagnosticRun(runId, workflow.id, request === undefined ? "resume" : "start");
+  try {
+    const inputs = sampleInputs();
+    const saved = run.mode === "resume" ? await run.restore(inputs) : undefined;
+    const runner = diagnosticRunner(run, inputs, breakpoints);
+    const result = saved
+      ? await runner.resume(workflow, { input: saved.state.input }, { checkpoint: saved })
+      : await runner.run(workflow, { input: { ...inputs, runId, diagnostic: true, request: request! } });
+    const last = result.checkpoints.at(-1);
+    if (!last || (result.status !== "succeeded" && result.status !== "waiting")) {
+      throw new DiagnosticError(run.failure ?? `Omega diagnostic ${result.status}`);
+    }
+    await run.verifyReceipts(last);
+    if (result.status === "succeeded" && (last.phase !== "finished" || !last.completedNodeIds.includes("report-step"))) {
+      throw new DiagnosticError("Diagnostic held: no verified report");
+    }
+    if (result.status === "waiting" && (!breakpoints || last.phase !== "after_superstep" || !last.nextNodeIds.length)) {
+      throw new DiagnosticError("Unexpected pause");
+    }
+    run.finish(result.status);
+    return result;
+  } catch (error) {
+    const reason = error instanceof DiagnosticError ? error.message : "Diagnostic failed: check inputs and saved state";
+    run.note("diagnostic.failed", "failed", { reason });
+    throw new DiagnosticError(reason);
+  } finally {
+    run.close();
+  }
 }
 
-export const BATCH_SIZE = 10;
+export function runCrew(runId: string, input: string, breakpoints?: Breakpoints) {
+  if (typeof input !== "string") throw new DiagnosticError("Missing diagnostic input");
+  return execute(runId, input, breakpoints);
+}
+
+export function resumeCrew(runId: string) {
+  return execute(runId);
+}

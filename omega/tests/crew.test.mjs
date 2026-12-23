@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { loadConfig, makeDeps, parseVerdict, runNight, runShift, realWatchIO, textOf, execProcess, withRetry } from "../src/crew.ts";
+import { loadConfig, makeDeps, parseVerdict, runNight, runShift, realWatchIO, textOf, execProcess, withRetry } from "../dist/crew.js";
 
 const ENV = { FG_RUN_ID: "r1", FG_TARGET_REPO: "/repo", FG_TARGET_SOURCES: "a.py,b.py", LLM_API_KEY: "k", FG_ALLOW_IMPORTS: "pkg" };
 

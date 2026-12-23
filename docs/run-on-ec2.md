@@ -27,7 +27,7 @@ nohup sh -c 'for i in $(seq 20); do tools/run-night.sh night-2 && break; sleep 6
 tail -f runs/night-2/run.log
 ```
 
-Pull-the-plug test: `pkill -f "main.ts night"` (the loop restarts it after 60 s), or stop the loop
+Pull-the-plug test: stop only your `omega/dist/main.js night` process by PID (the loop restarts it after 60 s), or stop the loop
 too and run `tools/run-night.sh night-2` again; the report records the interruption.
 Results: `runs/night-2/morning-report.md`, accepted tests in `runs/night-2/patches/`.
 Keep the instance running for the whole shift (at least 6 hours) and stop it afterwards.
