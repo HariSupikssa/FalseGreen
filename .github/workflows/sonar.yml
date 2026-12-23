@@ -12,7 +12,7 @@ jobs:
   sonar:
     runs-on: ubuntu-latest
     env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,8 +30,9 @@ jobs:
       - run: npx -y c8@latest --reporter=lcov --reports-dir=coverage npm --prefix omega test
       # No token (a fork): tests above still run; Automatic Analysis does the scan instead.
       - uses: SonarSource/sonarqube-scan-action@v6
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR_TOKEN == 'true'
         env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
         with:
           args: >-
