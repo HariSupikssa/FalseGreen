@@ -1,6 +1,11 @@
-import { resumeCrew, runCrew } from "./workflow.js";
+import { loadConfig, realDeps, realWatchIO, runShift } from "./crew.ts";
+import { resumeCrew, runCrew } from "./workflow.ts";
 
-if (process.argv[2] === "run-paused") {
+if (process.argv[2] === "night") {
+  // Unattended entry point: safe to kill at any moment and run again; the ledger remembers.
+  const cfg = loadConfig();
+  await runShift(cfg, realDeps(cfg), realWatchIO(cfg));
+} else if (process.argv[2] === "run-paused") {
   const out = await runCrew(process.argv[3], "Lease batch, pause after supervisor.", {
     after: ["supervisor-step"],
   });

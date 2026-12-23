@@ -2,45 +2,59 @@
 
 **Your tests passed. But would they have caught the bug?**
 
-Overnight mutation-testing: a TypeScript Omega crew orchestrates a
-deterministic Python engine that mutates business logic, runs pytest per
-mutant in Docker, and delegates regression-test authoring to a headless
-Tirion worker. Deliverable: a test-only patch plus a morning report.
+FalseGreen is a night crew that finds the bugs your green CI cannot see. It mutates real code
+(`>=` becomes `>`, `+` becomes `-`, a constant moves by one), runs your test suite against each
+mutant in Docker, and every mutant that **survives** is a proven blind spot: the tests stayed green
+while the behaviour was wrong. By morning it has written the missing regression tests and
+verified each one.
 
-Revision 2 prototype (M0 + M1 repair). One worktree, sequential milestones.
+Built for the WeMakeDevs **Night Shift** hackathon with **Tirion** (build + test-writing worker),
+**Omega** (agents) and **SonarQube Cloud** (quality gate).
 
-## Windows setup
+## The crew
 
-1. Node.js >= 22.18 (`node --version`), via `npm.cmd` (execution policy
-   blocks `npm.ps1`).
-2. Python 3.12 (`py --version`), then `python -m venv .venv`,
-   `pip install -e ./engine`.
-3. Docker Desktop running (Linux containers).
-4. `tirion --version` (0.5.x), `GEMINI_API_KEY` in `.env` (copy `.env.example`).
+| Role | Runs on | Job |
+|------|---------|-----|
+| Scout | Python engine + Docker (no network) | Sweep every mutant, one ledger task each; resumable |
+| Triage | Omega agent (Meta Model API) | Judge each survivor from the cited code; unsure becomes `needs_human` |
+| Author | **Tirion** headless worker | Write a regression test, test files only |
+| Verifier | Python engine + Docker | Accept a test only if it passes on the original, **fails on the mutant**, is stable over 3 repeats and keeps the full suite green |
+| Gate | SonarQube Cloud | Nothing is "ready" until the gate passes; otherwise reported as `unscanned` |
+| Reporter | Omega agent | Honest morning report, numbers straight from the ledger |
 
-## Commands (verified against this tree)
+Roles hand work to each other **through a SQLite ledger**, not memory. Kill the process at any
+moment (the pull-the-plug test), start it again, and it resumes: in-flight tasks go back to
+pending, finished mutants are never re-run, and the interruption is written to the report.
 
-- Schema smoke: `node tools/offline-verify.mjs`
-- TS function tests: `npm --prefix omega test`
-- TS typecheck + build: `npm --prefix omega run typecheck` / `run build`
-- Engine + fixture tests: `python -m pytest engine/tests fixtures -q`
-- Engine CLI: `falsegreen mutate fixtures/sample_shop/spec.md fixtures/sample_shop/shop.py`
-- Full run / resume / report: `falsegreen run <repo>` / `falsegreen resume <id>`
-  / `falsegreen report <id>` — currently return typed `blocked` (exit 3)
-  until Python 3.12 + Docker exist. Never fake-passes.
+## Run it (WSL2 or Linux, Docker, Node 22.18+, Python 3.12+)
 
-## Live gates
+```sh
+cp .env.example .env            # add LLM_API_KEY (any OpenAI-compatible endpoint; default Meta Model API)
+pip install -e ./engine
+docker build -f engine/docker/Dockerfile.target -t falsegreen/target-py312:local engine/docker
+git clone https://github.com/python-humanize/humanize ~/targets/humanize
+echo '__version__ = "0.0.0"' > ~/targets/humanize/src/humanize/_version.py   # hatch-vcs file
+tools/run-night.sh night-1       # start; run the same command again to resume
+```
 
-Live probes run only with keys + positive per-provider caps in `.env`.
-Otherwise they are recorded BLOCKED in `docs/m0-m1-status.md`. Offline
-success is partial. Provider caps default to 0 (disabled).
+`FG_MIN_RUNTIME_HOURS=6` keeps the crew on duty after the work is done: it polls the target's
+upstream and logs idle checks as `idle`, never as work. Output: `runs/<id>/run.log` (timestamped),
+`ledger.db`, `patches/*.patch` (test-only), `morning-report.md`.
 
-## Layout
+## Checks
 
-`omega/` TS crew · `engine/falsegreen/` deterministic Python · `fixtures/`
-bundled sample · `schemas/` CLI + worker contracts · `runs/` sanitized logs.
-No secrets are committed.
+`node --test` for the crew (`npm --prefix omega test`), `python -m pytest engine/tests fixtures`
+for the engine. The Omega crew and engine are covered by the CI and Sonar workflows.
+
+## Honest notes
+
+- Mutation target: `python-humanize/humanize` at `064703f` (open source, not employer code).
+- Tools used: Tirion (test-writing worker and repo work), Omega (agents), SonarQube Cloud,
+  and **Claude Code**, which wrote a large part of the sweep, validator and crew code.
+- A first-run Sonar scan of the *patched target* needs its own Sonar project; without one the
+  gate for patches is reported as `unscanned`, never as passed.
+- `runs/evidence/` holds sanitized copies of the run log and report. No secrets are committed.
 
 ## License
 
-FalseGreen is released under the [MIT License](LICENSE).
+MIT, see [LICENSE](LICENSE).

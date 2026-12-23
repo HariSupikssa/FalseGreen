@@ -39,7 +39,19 @@ def render_markdown(conn: sqlite3.Connection, run_id: str) -> str:
     lines.append(f"- Killed: {count_status('KILLED')}")
     lines.append(f"- Survived: {count_status('SURVIVED')}")
     lines.append(f"- Needs human: {count_status('NEEDS_HUMAN')}")
+    for label, status in (("Killed by a new test", "KILLED_BY_TEST"), ("Awaiting a test", "NEEDS_TEST"),
+                          ("Equivalent (no test possible)", "EQUIVALENT"), ("Inconclusive", "INCONCLUSIVE")):
+        lines.append(f"- {label}: {count_status(status)}")
+    for status in ("ACCEPTED", "REJECTED"):
+        n = conn.execute("SELECT COUNT(*) FROM candidates c JOIN mutations m ON m.id=c.mutation_id "
+                         "WHERE m.run_id=? AND c.status=?", (run_id, status)).fetchone()[0]
+        lines.append(f"- Candidate tests {status.lower()}: {n}")
     lines.append(f"- Interruptions: {count('SELECT COUNT(*) FROM interruptions WHERE run_id=?')}")
+    for detected, detail in conn.execute("SELECT detected_at, detail FROM interruptions WHERE run_id=? "
+                                         "ORDER BY detected_at", (run_id,)).fetchall():
+        lines.append(f"  - {detected}: {detail}")
+    gate = conn.execute("SELECT gate_status FROM sonar_scans ORDER BY submitted_at DESC LIMIT 1").fetchone()
+    lines.append(f"- SonarQube gate on the patched target: {gate[0] if gate else 'unscanned'}")
     spent = conn.execute(
         "SELECT COALESCE(SUM(charged_micros),0) FROM model_requests WHERE run_id=?",
         (run_id,)).fetchone()[0]
