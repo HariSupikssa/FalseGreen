@@ -1,0 +1,20 @@
+diff --git a/tests/test_fg_5ab91ba53048a371.py b/tests/test_fg_5ab91ba53048a371.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_5ab91ba53048a371.py
+@@ -0,0 +1,15 @@
++import humanize
++
++
++def test_fractional_denominator_capped_at_1000() -> None:
++    # 1/1001 cannot be represented with the 1000 limit, so it rounds to 1/1000.
++    # With a 1001 limit it would stay 1/1001.
++    assert humanize.fractional(1 / 1001) == "1/1000"
++
++
++def test_fractional_mixed_number_denominator_capped_at_1000() -> None:
++    assert humanize.fractional(2 + 1 / 1001) == "2 1/1000"
++
++
++def test_fractional_negative_denominator_capped_at_1000() -> None:
++    assert humanize.fractional(-(1 / 1001)) == "-1/1000"

@@ -1,0 +1,32 @@
+diff --git a/tests/test_fg_690f2304d52eb5ef.py b/tests/test_fg_690f2304d52eb5ef.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_690f2304d52eb5ef.py
+@@ -0,0 +1,27 @@
++import datetime as dt
++
++import humanize
++
++
++def test_naturaldelta_1000_microseconds_is_milliseconds():
++    assert (
++        humanize.naturaldelta(
++            dt.timedelta(microseconds=1000), minimum_unit="microseconds"
++        )
++        == "1 millisecond"
++    )
++
++
++def test_naturaldelta_one_millisecond_float_is_milliseconds():
++    assert (
++        humanize.naturaldelta(0.001, minimum_unit="microseconds") == "1 millisecond"
++    )
++
++
++def test_naturaldelta_negative_1000_microseconds_is_milliseconds():
++    assert (
++        humanize.naturaldelta(
++            dt.timedelta(microseconds=-1000), minimum_unit="microseconds"
++        )
++        == "1 millisecond"
++    )

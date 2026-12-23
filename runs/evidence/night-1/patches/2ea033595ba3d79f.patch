@@ -1,0 +1,14 @@
+diff --git a/tests/test_fg_2ea033595ba3d79f.py b/tests/test_fg_2ea033595ba3d79f.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_2ea033595ba3d79f.py
+@@ -0,0 +1,9 @@
++from humanize import metric
++
++
++def test_metric_exponent_30_rounding_carry_not_bumped_default_precision():
++    assert metric(9.999e30) == "10.00 Q"
++
++
++def test_metric_exponent_30_rounding_carry_not_bumped_precision_4():
++    assert metric(9.9999e30, precision=4) == "10.000 Q"

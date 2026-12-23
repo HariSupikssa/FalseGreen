@@ -1,0 +1,29 @@
+diff --git a/tests/test_fg_72e29fc995c1b8e1.py b/tests/test_fg_72e29fc995c1b8e1.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_72e29fc995c1b8e1.py
+@@ -0,0 +1,24 @@
++import humanize
++import humanize.number
++import pytest
++
++
++def test_intcomma_custom_thousands_separator_default_decimal(monkeypatch):
++    monkeypatch.setattr(humanize.number, "thousands_separator", lambda: "_")
++    monkeypatch.setattr(humanize.number, "decimal_separator", lambda: ".")
++    assert humanize.intcomma(1234567) == "1_234_567"
++    assert humanize.intcomma(1000) == "1_000"
++
++
++def test_intcomma_custom_thousands_separator_with_decimal_part(monkeypatch):
++    monkeypatch.setattr(humanize.number, "thousands_separator", lambda: " ")
++    monkeypatch.setattr(humanize.number, "decimal_separator", lambda: ".")
++    assert humanize.intcomma(1234567.89) == "1 234 567.89"
++    assert humanize.intcomma(1234.5454545, 2) == "1 234.55"
++
++
++def test_intcomma_dot_thousands_separator_default_decimal(monkeypatch):
++    monkeypatch.setattr(humanize.number, "thousands_separator", lambda: ".")
++    monkeypatch.setattr(humanize.number, "decimal_separator", lambda: ".")
++    assert humanize.intcomma(1000000) == "1.000.000"
++    assert humanize.intcomma(1234567.5) == "1.234.567.5"

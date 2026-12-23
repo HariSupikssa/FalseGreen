@@ -1,0 +1,17 @@
+diff --git a/tests/test_fg_54656d30f689105d.py b/tests/test_fg_54656d30f689105d.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_54656d30f689105d.py
+@@ -0,0 +1,12 @@
++import datetime
++
++import humanize
++
++
++def test_naturaldelta_exactly_60_seconds_is_a_minute():
++    assert humanize.naturaldelta(datetime.timedelta(seconds=60)) == "a minute"
++
++
++def test_naturaldelta_60_seconds_as_number_is_a_minute():
++    assert humanize.naturaldelta(60) == "a minute"
++    assert humanize.naturaldelta(60.0) == "a minute"

@@ -389,3 +389,21 @@
 {"ts":"2026-12-23T09:42:34.866Z","event":"author","key":"2a13f3c3ca5d8167","attempt":1,"verdict":"rejected"}
 {"ts": "2026-12-23T09:43:05+00:00", "event": "candidate", "key": "2a13f3c3ca5d8167", "number": 3, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
 {"ts":"2026-12-23T09:43:05.842Z","event":"author","key":"2a13f3c3ca5d8167","attempt":2,"verdict":"accepted"}
+{"ts": "2026-12-23T09:43:40+00:00", "event": "candidate", "key": "2ea033595ba3d79f", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T09:43:40.509Z","event":"author","key":"2ea033595ba3d79f","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T09:44:06+00:00", "event": "candidate", "key": "39bda90d23bab122", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T09:44:06.940Z","event":"author","key":"39bda90d23bab122","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T09:44:39+00:00", "event": "candidate", "key": "54656d30f689105d", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T09:44:39.324Z","event":"author","key":"54656d30f689105d","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T09:45:36+00:00", "event": "candidate", "key": "575797d2d8b091ca", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T09:45:36.107Z","event":"author","key":"575797d2d8b091ca","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T09:46:31+00:00", "event": "candidate", "key": "5ab91ba53048a371", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T09:46:31.970Z","event":"author","key":"5ab91ba53048a371","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T09:47:07+00:00", "event": "candidate", "key": "690f2304d52eb5ef", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T09:47:07.295Z","event":"author","key":"690f2304d52eb5ef","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T09:47:56+00:00", "event": "candidate", "key": "72e29fc995c1b8e1", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T09:47:56.620Z","event":"author","key":"72e29fc995c1b8e1","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T09:49:36+00:00", "event": "candidate", "key": "78ff7ab79e333186", "number": 1, "status": "REJECTED", "reasons": ["differential: {\"original\": \"failed\"}"], "stages": {"original": "failed"}}
+{"ts":"2026-12-23T09:49:36.719Z","event":"author","key":"78ff7ab79e333186","attempt":0,"verdict":"rejected"}
+{"ts": "2026-12-23T09:50:40+00:00", "event": "candidate", "key": "78ff7ab79e333186", "number": 2, "status": "REJECTED", "reasons": ["differential: {\"original\": \"passed\", \"mutant\": \"passed\"}"], "stages": {"original": "passed", "mutant": "passed"}}
+{"ts":"2026-12-23T09:50:40.919Z","event":"author","key":"78ff7ab79e333186","attempt":1,"verdict":"rejected"}

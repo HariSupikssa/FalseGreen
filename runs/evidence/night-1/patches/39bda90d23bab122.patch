@@ -1,0 +1,20 @@
+diff --git a/tests/test_fg_39bda90d23bab122.py b/tests/test_fg_39bda90d23bab122.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_39bda90d23bab122.py
+@@ -0,0 +1,15 @@
++import datetime as dt
++
++from humanize import naturaldelta
++
++
++def test_naturaldelta_sixty_seconds_is_a_minute():
++    assert naturaldelta(dt.timedelta(seconds=60)) == "a minute"
++
++
++def test_naturaldelta_sixty_seconds_numeric_is_a_minute():
++    assert naturaldelta(60) == "a minute"
++
++
++def test_naturaldelta_fifty_nine_seconds_stays_seconds():
++    assert naturaldelta(dt.timedelta(seconds=59)) == "59 seconds"
