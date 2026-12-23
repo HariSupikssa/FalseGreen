@@ -53,7 +53,9 @@ for the engine. The Omega crew and engine are covered by the CI and Sonar workfl
   and **Claude Code**, which wrote a large part of the sweep, validator and crew code.
 - A first-run Sonar scan of the *patched target* needs its own Sonar project; without one the
   gate for patches is reported as `unscanned`, never as passed.
-- `runs/evidence/` holds sanitized copies of the run log and report. No secrets are committed.
+- Sanitized run logs, reports and accepted test patches are published on the
+  [`run-evidence` branch](https://github.com/HariSupikssa/FalseGreen/tree/run-evidence). No secrets are committed.
+- Model spend is not recorded by the night crew; the report says `not tracked`.
 
 ## License
 

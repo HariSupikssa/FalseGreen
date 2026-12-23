@@ -191,3 +191,9 @@ def test_site_context_module_level():
     site = next(s for s in sweep.mutate.generate(source, "m.py", "p") if s["operator"] == "CONST")
     assert sweep.site_context(source, site)["function"] == "<module>"
     _ = sqlite3
+
+
+def test_report_never_claims_zero_spend_when_untracked(tmp_path):
+    from falsegreen import report
+    conn = sweep.open_run(str(tmp_path), "r1", "repo", "pin")
+    assert "Model spend charged (micros): not tracked" in report.render_markdown(conn, "r1")
