@@ -1,0 +1,20 @@
+diff --git a/tests/test_fg_f4d6cfac09c04fca.py b/tests/test_fg_f4d6cfac09c04fca.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_f4d6cfac09c04fca.py
+@@ -0,0 +1,15 @@
++from humanize import metric
++
++
++def test_metric_exponent_30_rounding_carry_not_bumped() -> None:
++    # exponent == 30, scaled value rounds to 10.00 at default precision.
++    # Original code must not bump the exponent at 30 (guard is exponent < 30),
++    # so the prefix stays quetta (Q) and the value is shown as 10.00.
++    # Mutant (exponent <= 30) would bump to 31 and render "10.0 Q".
++    assert metric(9.999e30) == "10.00 Q"
++
++
++def test_metric_exponent_30_rounding_carry_precision_4() -> None:
++    # Same boundary at precision=4: scaled value rounds to 10.000.
++    # Original renders "10.000 Q"; mutant would bump exponent and render "10.00 Q".
++    assert metric(9.9999e30, precision=4) == "10.000 Q"
