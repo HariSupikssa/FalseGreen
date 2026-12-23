@@ -11,6 +11,12 @@ verified each one.
 Built for the WeMakeDevs **Night Shift** hackathon with **Tirion** (build + test-writing worker),
 **Omega** (agents) and **SonarQube Cloud** (quality gate).
 
+**[Watch the demo](https://github.com/HariSupikssa/FalseGreen/blob/run-evidence/demo-2.mp4)** · **[Open the dashboard](https://harisupikssa.github.io/FalseGreen/dashboard.html)**
+
+The dashboard ([dashboard/index.html](dashboard/index.html), written by Tirion) replays a run from its real log. In the video, Tirion
+builds it, then the crew runs, is killed mid-mutant and resumes. Waits are shortened. An earlier
+terminal-only demo is [here](https://github.com/HariSupikssa/FalseGreen/blob/run-evidence/demo.mp4).
+
 ## The crew
 
 | Role | Runs on | Job |
@@ -48,12 +54,16 @@ for the engine. The Omega crew and engine are covered by the CI and Sonar workfl
 
 ## Honest notes
 
+- **Run length:** night-1 was active for about 1.85 h in two sessions (6.11 h from first to last event,
+  4.26 h of that stopped). It is not a continuous 6-hour run. Details: [docs/PROGRESS.md](docs/PROGRESS.md).
 - Mutation target: `python-humanize/humanize` at `064703f` (open source, not employer code).
 - Tools used: Tirion (test-writing worker and repo work), Omega (agents), SonarQube Cloud,
   and **Claude Code**, which wrote a large part of the sweep, validator and crew code.
 - A first-run Sonar scan of the *patched target* needs its own Sonar project; without one the
   gate for patches is reported as `unscanned`, never as passed.
-- `runs/evidence/` holds sanitized copies of the run log and report. No secrets are committed.
+- Sanitized run logs, reports and accepted test patches are published on the
+  [`run-evidence` branch](https://github.com/HariSupikssa/FalseGreen/tree/run-evidence). No secrets are committed.
+- Model spend is not recorded by the night crew; the report says `not tracked`.
 
 ## License
 

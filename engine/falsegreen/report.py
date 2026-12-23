@@ -53,9 +53,9 @@ def render_markdown(conn: sqlite3.Connection, run_id: str) -> str:
     gate = conn.execute("SELECT gate_status FROM sonar_scans ORDER BY submitted_at DESC LIMIT 1").fetchone()
     lines.append(f"- SonarQube gate on the patched target: {gate[0] if gate else 'unscanned'}")
     spent = conn.execute(
-        "SELECT COALESCE(SUM(charged_micros),0) FROM model_requests WHERE run_id=?",
+        "SELECT SUM(charged_micros) FROM model_requests WHERE run_id=?",
         (run_id,)).fetchone()[0]
-    lines.append(f"- Model spend charged (micros): {spent}")
+    lines.append(f"- Model spend charged (micros): {'not tracked' if spent is None else spent}")
     lines.append("")
     lines.append("Next human action: review NEEDS_HUMAN rows and the test-only patch.")
     return "\n".join(lines) + "\n"

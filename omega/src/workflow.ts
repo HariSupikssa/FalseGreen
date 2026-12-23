@@ -19,12 +19,18 @@ import {
 } from "@future-agi/omega-core";
 import { AgentWorkflowRunner } from "@future-agi/omega-core/workflow";
 
+// runId comes from the command line: allow one plain directory name, never a path.
+function runDir(runId: string): string {
+  if (!/^[\w-]+$/.test(runId)) throw new Error(`invalid run id: ${JSON.stringify(runId)}`);
+  return `runs/${runId}`;
+}
+
 export function checkpointPath(runId: string): string {
-  return `runs/${runId}/omega-checkpoint.json`;
+  return `${runDir(runId)}/omega-checkpoint.json`;
 }
 
 export function dispatchTracePath(runId: string): string {
-  return `runs/${runId}/dispatch.log`;
+  return `${runDir(runId)}/dispatch.log`;
 }
 
 export function saveCheckpointAtomic(cpPath: string, checkpoint: unknown): void {
