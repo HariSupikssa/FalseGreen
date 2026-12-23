@@ -23,6 +23,13 @@ test("paths and constants are run-scoped", () => {
   assert.equal(crewWorkflow.workflow.nodes.length, 4);
 });
 
+test("run ids cannot escape runs/", () => {
+  for (const bad of ["..", "../x", "a/b", "a\\b", "C:x", ""]) {
+    assert.throws(() => checkpointPath(bad), /invalid run id/);
+    assert.throws(() => dispatchTracePath(bad), /invalid run id/);
+  }
+});
+
 test("saveCheckpointAtomic round-trips through a temp file", () => {
   const dir = mkdtempSync(join(tmpdir(), "fg-cp-"));
   const cp = { runId: "r", stepIndex: 1, batchCursor: 0, updatedAt: "t" };
