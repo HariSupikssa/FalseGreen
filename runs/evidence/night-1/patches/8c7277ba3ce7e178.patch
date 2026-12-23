@@ -1,0 +1,18 @@
+diff --git a/tests/test_fg_8c7277ba3ce7e178.py b/tests/test_fg_8c7277ba3ce7e178.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_8c7277ba3ce7e178.py
+@@ -0,0 +1,13 @@
++import humanize
++
++
++def test_metric_at_exponent_33_uses_scientific_notation() -> None:
++    assert humanize.metric(1e33) == "1.00 x 10³³"
++
++
++def test_metric_at_exponent_33_with_unit_uses_scientific_notation() -> None:
++    assert humanize.metric(1.23e33, "W") == "1.23 x 10³³W"
++
++
++def test_metric_negative_at_exponent_33_uses_scientific_notation() -> None:
++    assert humanize.metric(-1e33) == "-1.00 x 10³³"

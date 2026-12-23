@@ -1,0 +1,23 @@
+diff --git a/tests/test_fg_95f70c6cade0514c.py b/tests/test_fg_95f70c6cade0514c.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_95f70c6cade0514c.py
+@@ -0,0 +1,18 @@
++import math
++
++import pytest
++from humanize.number import _format_not_finite
++
++
++@pytest.mark.parametrize("value", [1.0, 0.5, 42.5, 1000.0])
++def test_positive_finite_returns_empty_string(value):
++    assert _format_not_finite(value) == ""
++
++
++def test_non_positive_and_infinite_cases():
++    assert _format_not_finite(0.0) == ""
++    assert _format_not_finite(-1.0) == ""
++    assert _format_not_finite(-42.5) == ""
++    assert _format_not_finite(math.inf) == "+Inf"
++    assert _format_not_finite(-math.inf) == "-Inf"
++    assert _format_not_finite(math.nan) == "NaN"
