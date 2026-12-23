@@ -3,27 +3,27 @@
 - Mutations: 317
 - Killed: 269
 - Survived: 0
-- Needs human: 6
-- Killed by a new test: 26
-- Awaiting a test: 5
+- Needs human: 8
+- Killed by a new test: 27
+- Awaiting a test: 2
 - Equivalent (no test possible): 11
 - Inconclusive: 0
-- Candidate tests accepted: 26
-- Candidate tests rejected: 12
+- Candidate tests accepted: 27
+- Candidate tests rejected: 16
 - Interruptions: 0
 - SonarQube gate on the patched target: unscanned
-- Model spend charged (micros): 0
+- Model spend charged (micros): not tracked
 
 Next human action: review NEEDS_HUMAN rows and the test-only patch.
 
 ## Overnight summary
 
-FalseGreen night-1 morning report
+**FalseGreen morning report — run night-1**
 
-What ran: 317 mutations. Interruptions: 0. Model spend charged: 0 micros.
+**What ran:** 317 mutations. Interruptions: 0. Inconclusive: 0.
 
-What was found: Killed 269, survived 0, inconclusive 0. Killed by a new test 26. Equivalent (no test possible) 11. Awaiting a test 5. Needs human 6. Candidate tests: 26 accepted, 12 rejected.
+**What was found:** Killed: 269. Killed by a new test: 27. Survived: 0. Equivalent (no test possible): 11. Awaiting a test: 2. Needs human: 8. Candidate tests accepted: 27; rejected: 16.
 
-SonarQube gate on the patched target: unscanned — no result.
+**Not verified:** SonarQube gate on patched target: unscanned. Model spend (micros): not tracked.
 
-Needs your approval: Review the 6 NEEDS_HUMAN rows and the test-only patch.
+**Needs your approval:** Review the 8 NEEDS_HUMAN rows and the test-only patch with the 27 accepted tests.

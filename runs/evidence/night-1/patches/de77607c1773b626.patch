@@ -1,0 +1,20 @@
+diff --git a/tests/test_fg_de77607c1773b626.py b/tests/test_fg_de77607c1773b626.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_de77607c1773b626.py
+@@ -0,0 +1,15 @@
++import pytest
++
++
++def test_metric_exponent_33_falls_back_to_scientific():
++    from humanize import metric
++
++    assert metric(2e33) == "2.00 x 10³³"
++    assert metric(5e33) == "5.00 x 10³³"
++
++
++def test_metric_exponent_33_with_unit_and_precision():
++    from humanize import metric
++
++    assert metric(2e33, "V") == "2.00 x 10³³V"
++    assert metric(3.5e33, precision=4) == "3.500 x 10³³"

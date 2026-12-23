@@ -451,3 +451,25 @@
 {"ts":"2026-12-23T10:53:01.461Z","event":"author","key":"f4d6cfac09c04fca","attempt":0,"verdict":"accepted"}
 {"ts":"2026-12-23T10:53:01.604Z","event":"gate","patches":26,"gate":"unscanned"}
 {"ts":"2026-12-23T10:53:11.508Z","event":"night_done","report":"/root/FalseGreen/runs/night-1/morning-report.md","gate":"unscanned"}
+{"ts":"2026-12-23T15:08:53.178Z","event":"night_start","runId":"night-1"}
+{"ts": "2026-12-23T15:08:53+00:00", "event": "start", "reclaimed": 0, "mutants": {"EQUIVALENT": 11, "KILLED": 269, "KILLED_BY_TEST": 26, "NEEDS_HUMAN": 6, "NEEDS_TEST": 5}}
+{"ts": "2026-12-23T15:08:53+00:00", "event": "sweep_done", "remaining": 0}
+{"ts": "2026-12-23T15:08:53+00:00", "event": "start", "reclaimed": 0, "mutants": {"EQUIVALENT": 11, "KILLED": 269, "KILLED_BY_TEST": 26, "NEEDS_HUMAN": 6, "NEEDS_TEST": 5}}
+{"ts": "2026-12-23T15:08:53+00:00", "event": "sweep_done", "remaining": 0}
+{"ts": "2026-12-23T15:08:53+00:00", "event": "start", "reclaimed": 0, "mutants": {"EQUIVALENT": 11, "KILLED": 269, "KILLED_BY_TEST": 26, "NEEDS_HUMAN": 6, "NEEDS_TEST": 5}}
+{"ts": "2026-12-23T15:08:53+00:00", "event": "sweep_done", "remaining": 0}
+{"ts": "2026-12-23T15:08:53+00:00", "event": "start", "reclaimed": 0, "mutants": {"EQUIVALENT": 11, "KILLED": 269, "KILLED_BY_TEST": 26, "NEEDS_HUMAN": 6, "NEEDS_TEST": 5}}
+{"ts": "2026-12-23T15:08:53+00:00", "event": "sweep_done", "remaining": 0}
+{"ts": "2026-12-23T15:11:13+00:00", "event": "candidate", "key": "246f8d1f78a6b7cb", "number": 3, "status": "REJECTED", "reasons": ["differential: {\"original\": \"passed\", \"mutant\": \"passed\"}"], "stages": {"original": "passed", "mutant": "passed"}}
+{"ts":"2026-12-23T15:11:14.063Z","event":"author","key":"246f8d1f78a6b7cb","attempt":2,"verdict":"rejected"}
+{"ts": "2026-12-23T15:15:59+00:00", "event": "candidate", "key": "bf399995f90ddb38", "number": 2, "status": "REJECTED", "reasons": ["naming: __init__ breaks target convention", "naming: days breaks target convention", "naming: seconds breaks target convention", "naming: microseconds breaks target convention", "naming: __abs__ breaks target convention"], "stages": {}}
+{"ts":"2026-12-23T15:15:59.683Z","event":"author","key":"bf399995f90ddb38","attempt":1,"verdict":"rejected"}
+{"ts": "2026-12-23T15:20:03+00:00", "event": "candidate", "key": "d58879cd5286eaeb", "number": 2, "status": "REJECTED", "reasons": ["naming: __init__ breaks target convention", "naming: __radd__ breaks target convention", "naming: __divmod__ breaks target convention", "naming: __new__ breaks target convention", "naming: days breaks target convention", "naming: seconds breaks target convention", "naming: microseconds breaks target convention", "naming: __abs__ breaks target convention"], "stages": {}}
+{"ts":"2026-12-23T15:20:03.130Z","event":"author","key":"d58879cd5286eaeb","attempt":1,"verdict":"rejected"}
+{"ts": "2026-12-23T15:22:30+00:00", "event": "candidate", "key": "d7d0738fe700029d", "number": 3, "status": "REJECTED", "reasons": ["naming: __mod__ breaks target convention"], "stages": {}}
+{"ts":"2026-12-23T15:22:30.965Z","event":"author","key":"d7d0738fe700029d","attempt":2,"verdict":"rejected"}
+{"ts": "2026-12-23T15:23:06+00:00", "event": "candidate", "key": "de77607c1773b626", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T15:23:06.456Z","event":"author","key":"de77607c1773b626","attempt":0,"verdict":"accepted"}
+{"ts":"2026-12-23T15:23:06.560Z","event":"gate","patches":27,"gate":"unscanned"}
+{"ts":"2026-12-23T15:23:16.469Z","event":"night_done","report":"/root/FalseGreen/runs/night-1/morning-report.md","gate":"unscanned"}
+{"ts":"2026-12-23T15:23:16.474Z","event":"shift_done","hours":6.11}
