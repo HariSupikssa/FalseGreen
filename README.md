@@ -2,91 +2,108 @@
 
 **Your tests passed. But would they have caught the bug?**
 
-Overnight mutation-testing: a TypeScript Omega crew orchestrates a
-deterministic Python engine that mutates business logic, runs pytest per
-mutant in Docker, and delegates regression-test authoring to a headless
-Tirion worker. Deliverable: a test-only patch plus a morning report.
+FalseGreen runs mutation tests overnight. It changes one expression at a time
+(for example, `>=` to `>`), runs pytest in Docker, and looks for changes that
+the suite misses. A survivor is a question, not proof of a bug. The crew uses
+code evidence to propose a test or flag the case for human review.
 
-**Phase B verified live (local Docker); Phase C offline path verified, live gated.**
-Omega `falsegreen-batch-v1` runs real pytest jobs through the Python engine
-and ledger, then hands structured survivors to review. See
-[Phase B/C notes](docs/phase-b-c.md). Phase A.1 compile-only diagnostic is
-preserved under `omega/dist/main.js diagnostic|status|resume|history`.
+Built for WeMakeDevs **Night Shift** with **Tirion**, **Omega** and **SonarQube Cloud**.
 
-## Windows setup
+**[Watch the team demo](https://github.com/HariSupikssa/FalseGreen/blob/run-evidence/demo-2.mp4)** · **[Replay the dashboard](https://harisupikssa.github.io/FalseGreen/dashboard.html)** · **[Inspect the logs and patches](https://github.com/HariSupikssa/FalseGreen/tree/run-evidence)**
 
-1. Node.js >= 22.18 (`node --version`), via `npm.cmd` (execution policy
-   blocks `npm.ps1`).
-2. Python 3.12: `py -3.12 -m venv .venv`, then
-   `.\.venv\Scripts\python.exe -m pip install -e ./engine`.
-3. Install locked Node dependencies once: `npm.cmd --prefix omega ci`.
-4. Docker Desktop (Linux containers) is for the separate engine demonstration.
-   No Docker, provider keys or Tirion login are needed for the diagnostic.
+The video shows Tirion building the [dashboard](dashboard/index.html), the crew
+running, a mid-mutant kill and recovery. Waits are shortened. There is also an
+[earlier terminal demo](https://github.com/HariSupikssa/FalseGreen/blob/run-evidence/demo.mp4).
 
-## Real mutation batch (PowerShell, Docker required)
+## What happened on Humanize
 
-```powershell
-npm.cmd --prefix omega run build
-node omega/dist/execution.js run b-shop-<unique> sample
-node omega/dist/execution.js status b-shop-<unique>
-node omega/dist/execution.js report b-shop-<unique>
-node omega/dist/review-cli.js b-shop-<unique>  # preflight, 0 provider calls
+The `night-1` sweep ran 317 mutations on `python-humanize/humanize` at `064703f`.
+The original suite caught 269. Of 48 survivors, 27 were caught by verified new
+tests, 11 were judged equivalent by the model, and 10 remained unresolved.
+The project [passed SonarCloud on main at 816b8f5](https://github.com/dhanush-sathish/FalseGreen/runs/158764733576).
+That is not a gate result for the patched target.
+
+**Duration:** 1.85 hours active across two sessions, 4.26 hours stopped. The
+6.11-hour elapsed span is **not** six continuous hours unattended. See
+[progress and limitations](docs/PROGRESS.md).
+
+## The night crew
+
+1. **Scout** runs the baseline and isolated Docker mutation sweep. SQLite stores task receipts.
+2. **Triage** uses an Omega agent to classify survivors from code. Uncertainty goes to `needs_human`.
+3. **Author** asks headless Tirion for a test-only change in a disposable copy.
+4. **Verifier** checks the original, the mutant, three repeats and the full suite.
+5. **Gate** reports `unscanned` when the patched target lacks a separate Sonar project.
+6. **Reporter** combines ledger numbers with an Omega narrative in the morning report.
+
+## Run the night crew (Linux or WSL2)
+
+Use Node 22.18+, Python 3.12, Docker and an authenticated Tirion installation.
+Set `LLM_API_KEY` for your OpenAI-compatible endpoint (default: Meta Model API),
+`TIRION_BIN` for your installed worker and `FG_BIN` if your venv differs. The
+night crew can incur model charges. Only run against authorized targets.
+
+```sh
+cp .env.example .env  # configure locally; do not commit
+python3.12 -m venv ~/fgvenv
+~/fgvenv/bin/pip install -e ./engine
+npm --prefix omega ci
+docker build -f engine/docker/Dockerfile.target -t falsegreen/target-py312:local engine/docker
+git clone https://github.com/python-humanize/humanize ~/targets/humanize
+git -C ~/targets/humanize checkout 064703f
+echo '__version__ = "0.0.0"' > ~/targets/humanize/src/humanize/_version.py
+sh tools/run-night.sh night-1
 ```
 
-Verified: `b-shop-1222b` (18/18 jobs, 10 killed / 5 survived, R1 survived),
-`b-humanize-1222c` (8/8 jobs, 3 killed / 2 survived, mid-mutation SIGKILL
-recovered with no duplicate completions). Full evidence and kill timestamps
-are in [Phase B/C notes](docs/phase-b-c.md). Live triage/authoring stays
-gated behind `--approved-live`, positive caps and an absolute Tirion binary.
+Rerun with the same ID to recover: unfinished work returns to pending, completed
+mutants are skipped and interruptions appear in the report. Output goes to
+`runs/<id>/run.log`, `ledger.db`, `patches/*.patch` and `morning-report.md`.
+`FG_MIN_RUNTIME_HOURS` can keep the crew watching upstream; idle checks are
+logged separately. See the [server guide](docs/run-on-ec2.md).
 
-## Pull the plug on Omega (PowerShell)
+## Keyless pull-the-plug check (PowerShell)
 
-From the repository root, use a **new ID** for each demonstration:
+From the repository root, with Python 3.12 and Node 22.18+:
 
 ```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ./engine
+npm.cmd --prefix omega ci
 npm.cmd --prefix omega run build
 $id = 'judge-' + [guid]::NewGuid().ToString('N')
 node omega/tests/pull-plug.mjs $id
 node omega/dist/main.js status $id
 node omega/dist/main.js resume $id
 node omega/dist/main.js history $id
-node omega/dist/main.js status $id
 ```
 
-The helper force-kills only its own uninterrupted diagnostic child after
-`discover` is durable. It waits for exit and leaves the run interrupted.
-Look for `check` next, the **same mutation ID** on resume, three skipped
-steps, then `succeeded` with `testsExecuted: 0` (compile only). Another
-`resume` must fail with `Run already completed`. Do not remove lock files.
-See [crash recovery](docs/crash-recovery.md) for a manual two-terminal kill,
-the evidence checks, verified results and limits.
+The helper kills only its own diagnostic child after durable discovery. Expect
+`check` next, the same mutation ID, three skipped steps, and `testsExecuted: 0`.
+This is a compile-only diagnostic, not a pytest run. A second resume is refused.
+See [crash recovery](docs/crash-recovery.md) for the evidence and limits.
 
-## Commands (verified against this tree)
+## Separate Docker batch and review path
 
-- Schema smoke: `node tools/offline-verify.mjs`
-- TS function tests: `npm --prefix omega test` (pretest builds `dist/`)
-- TS typecheck + build: `npm --prefix omega run typecheck` / `run build`
-- Uninterrupted diagnostic: `node omega/dist/main.js diagnostic <new-id>`
-- Controlled debugging breakpoint: `node omega/dist/main.js run-paused <new-id>`
-  (alias `start`), then `node omega/dist/main.js resume <same-id>`
-- Engine + fixture tests: `python -m pytest engine/tests fixtures -q`
-- Engine CLI: `falsegreen mutate fixtures/sample_shop/spec.md fixtures/sample_shop/shop.py`
-- Full run / resume / report: `falsegreen run <repo>` / `falsegreen resume <id>`
-  / `falsegreen report <id>` — currently return typed `blocked` (exit 3)
-  until Python 3.12 + Docker exist. Never fake-passes.
+With the local sample image prepared, use a new batch ID:
 
-## Live gates
+```powershell
+$batch = 'b-shop-' + [guid]::NewGuid().ToString('N')
+node omega/dist/execution.js run $batch sample
+node omega/dist/execution.js status $batch
+node omega/dist/execution.js report $batch
+node omega/dist/review-cli.js $batch  # preflight only, no provider calls
+```
 
-Live probes run only with keys + positive per-provider caps in `.env`.
-Otherwise they are recorded BLOCKED in `docs/m0-m1-status.md`. Offline
-success is partial. Provider caps default to 0 (disabled).
+[Phase B/C notes](docs/phase-b-c.md) cover the real Docker batches, including
+recovery during a running container, and the offline-only Gemini review probe.
+That separate review path requires explicit live approval and positive caps.
 
-## Layout
+## Checks and attribution
 
-`omega/` TS crew · `engine/falsegreen/` deterministic Python · `fixtures/`
-bundled sample · `schemas/` CLI + worker contracts · `runs/` sanitized logs.
-No secrets are committed.
+Run `npm --prefix omega run typecheck`, `npm --prefix omega test` (builds first),
+`python -m pytest engine/tests fixtures` and `node tools/offline-verify.mjs`.
+Tirion was used for development, dashboard work and test authoring. Claude Code
+also wrote a large part of the sweep, validator and crew. The night crew does
+not track model spend; its report says `not tracked`, not zero.
 
-## License
-
-FalseGreen is released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).

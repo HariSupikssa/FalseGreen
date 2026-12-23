@@ -34,3 +34,7 @@ omega/runs/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Committed evidence of the unattended run (sanitized copies only)
+!runs/evidence/
+!runs/evidence/**

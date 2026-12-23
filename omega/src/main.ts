@@ -5,6 +5,12 @@ import { checkpointPath, inspectRun, selectionAt } from "./recovery.js";
 
 async function main() {
   const [mode, runId, ...extra] = process.argv.slice(2);
+  if (mode === "night" && runId === undefined) {
+    // The night crew keeps the repository cwd and uses its own ledger.
+    const { loadConfig, realDeps, realWatchIO, runShift } = await import("./crew.js");
+    const cfg = loadConfig();
+    return runShift(cfg, realDeps(cfg), realWatchIO(cfg));
+  }
   if (!runId || extra.length || !["start", "run-paused", "diagnostic", "resume", "status", "history"].includes(mode)) {
     throw new DiagnosticError("Usage: workflow -- diagnostic|start|run-paused|resume|status|history <run-id> (diagnostic only)");
   }
@@ -38,7 +44,9 @@ async function main() {
 }
 
 main().catch((error) => {
-  const reason = error instanceof DiagnosticError ? error.message : "Diagnostic unavailable";
-  console.error(JSON.stringify({ diagnostic: true, status: "failed", reason }));
+  const diagnostic = process.argv[2] !== "night";
+  const fallback = diagnostic ? "Diagnostic unavailable" : "Night crew failed; check configuration and run log";
+  const reason = error instanceof DiagnosticError ? error.message : fallback;
+  console.error(JSON.stringify({ diagnostic, status: "failed", reason }));
   process.exitCode = 1;
 });
