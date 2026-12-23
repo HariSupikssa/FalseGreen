@@ -57,6 +57,7 @@ def test_resume_never_repeats_finished_work(repo, tmp_path):
     stuck = conn.execute("SELECT subject_key FROM tasks WHERE type='mutant' AND status='PENDING' LIMIT 1").fetchone()[0]
     ledger.claim_task(conn, "r1", "mutant", stuck, "dead-worker", 1, "h", "t")  # simulated kill -9
     conn.close()
+    os.makedirs(os.path.join(run_dir, "work", stuck, "src"))  # kill -9 also leaves the half-used copy behind
     calls = []
     base = fake_runner()
 

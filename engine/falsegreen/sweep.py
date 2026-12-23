@@ -47,6 +47,7 @@ def docker_pytest(run_id: str, label: str, workdir: str, extra=(), timeout: int 
 
 
 def make_workdir(repo: str, dest: str, source_rel: str, new_source: str | None) -> str:
+    shutil.rmtree(dest, ignore_errors=True)  # a killed run leaves its copy behind
     shutil.copytree(repo, dest, ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", ".venv"))
     if new_source is not None:
         with open(os.path.join(dest, *source_rel.split("/")), "w", encoding="utf-8") as fh:
