@@ -1,0 +1,21 @@
+diff --git a/tests/test_fg_a789f7da9b8cca4e.py b/tests/test_fg_a789f7da9b8cca4e.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_a789f7da9b8cca4e.py
+@@ -0,0 +1,16 @@
++from humanize.time import Unit
++
++
++def test_unit_lt_equal_values_is_false():
++    assert (Unit.SECONDS < Unit.SECONDS) is False
++    assert (Unit.DAYS < Unit.DAYS) is False
++
++
++def test_unit_lt_strict_ordering():
++    assert (Unit.MICROSECONDS < Unit.SECONDS) is True
++    assert (Unit.SECONDS < Unit.MICROSECONDS) is False
++    assert (Unit.YEARS < Unit.DAYS) is False
++
++
++def test_unit_lt_returns_notimplemented_for_other_types():
++    assert Unit.SECONDS.__lt__(2) is NotImplemented

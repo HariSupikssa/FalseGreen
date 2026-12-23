@@ -1,0 +1,21 @@
+diff --git a/tests/test_fg_9ba98a0a57954791.py b/tests/test_fg_9ba98a0a57954791.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_9ba98a0a57954791.py
+@@ -0,0 +1,16 @@
++from humanize import naturalsize
++
++
++def test_naturalsize_decimal_beyond_largest_suffix() -> None:
++    # exp is capped at len(suffix) == 10; the rounded mantissa is >= base,
++    # but there is no larger suffix to step up to.
++    assert naturalsize(10**34 * 3) == "30000.0 QB"
++    assert naturalsize(10**33) == "1000.0 QB"
++
++
++def test_naturalsize_binary_beyond_largest_suffix() -> None:
++    assert naturalsize(1024**11, binary=True) == "1024.0 QiB"
++
++
++def test_naturalsize_gnu_beyond_largest_suffix() -> None:
++    assert naturalsize(1024**11, gnu=True) == "1024.0Q"

@@ -1,0 +1,18 @@
+diff --git a/tests/test_fg_9bc7db555770c547.py b/tests/test_fg_9bc7db555770c547.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_9bc7db555770c547.py
+@@ -0,0 +1,13 @@
++import humanize
++
++
++def test_clamp_value_equal_to_floor_has_no_token():
++    assert humanize.clamp(1, floor=1) == "1"
++
++
++def test_clamp_value_equal_to_floor_with_format():
++    assert humanize.clamp(0.01, "{:.0%}", floor=0.01) == "1%"
++
++
++def test_clamp_value_equal_to_floor_custom_token():
++    assert humanize.clamp(2.5, "{:.1f}", floor=2.5, floor_token="under ") == "2.5"
