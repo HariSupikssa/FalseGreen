@@ -2,8 +2,7 @@
 import { agent, createProviderFromModel, defineWorkflow, inputStep, OmegaRuntime, outputStep,
   ProviderRegistry, tool, ToolRegistry, toolStep, workflowEdge } from "@future-agi/omega-core";
 import { AgentWorkflowRunner } from "@future-agi/omega-core/workflow";
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Engine, Event } from "./batch.js";
@@ -46,10 +45,13 @@ export function workerResult(raw: string) {
   return result.structured_output;
 }
 
-export async function author(bin: string, prompt: string, id: string, item: Case, call: Engine) {
+export async function author(bin: string, prompt: string, id: string, item: Case, call: Engine, dir: string) {
   if (!isAbsolute(bin)) throw new DiagnosticError("Absolute Tirion binary required");
-  const temp = mkdtempSync(join(tmpdir(), "fg-author-"));
+  // The engine derives this same location from the locked run, never from a
+  // request path. Refuse an existing directory rather than cleaning up someone else's work.
+  const temp = join(dir, "review-worker");
   const worktree = join(temp, "target");
+  mkdirSync(temp, { mode: 0o700 });
   try {
     mkdirSync(join(worktree, "tests"), { recursive: true });
     for (const name of ["shop.py", "spec.md", "tests/test_shop.py"]) {
@@ -64,7 +66,7 @@ export async function author(bin: string, prompt: string, id: string, item: Case
     const stat = lstatSync(resultFile);
     if (!stat.isFile() || stat.nlink !== 1 || stat.size > 1_000_000) throw new DiagnosticError("Unsafe worker result");
     const response = workerResult(readFileSync(resultFile, "utf8"));
-    return call<Event>("review-candidate", { response, workspace: worktree });
+    return call<Event>("review-candidate", { response });
   } finally { rmSync(temp, { recursive: true, force: true }); }
 }
 
@@ -83,8 +85,10 @@ export async function oncePaid(call: Engine, provider: Provider, prompt: string,
 }
 
 export type Services = { decide: typeof decide; author: typeof author };
+const defaultServices: Services = { decide, author };
+
 export async function reviewGraph(dir: string, call: Engine, item: Case, bin: string,
-  caps: Record<Provider, number>, services: Services = { decide, author }) {
+  caps: Record<Provider, number>, services: Services = defaultServices) {
   const tools = new ToolRegistry({ validateInput: true });
   let decision: Event = { verdict: "needs_human" };
   let candidate: Event | undefined;
@@ -107,7 +111,7 @@ assertion of the reviewed INR boundary. Return the exact UTF-8 LF file (includin
 quote the complete supporting spec.md#R1 line using the candidate schema. Do not guess intent.
 DATA: ${JSON.stringify({ item, decision })}`;
       candidate = await oncePaid(call, "TIRION", prompt, caps.TIRION,
-        id => services.author(bin, prompt, id, item, call));
+        id => services.author(bin, prompt, id, item, call, dir));
     },
     fg_validate: async () => {
       if (candidate) receipt = call<Event>("review-validate", { candidate });

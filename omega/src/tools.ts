@@ -8,7 +8,8 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -158,6 +159,18 @@ export function tirionArgv(o: {
   ];
 }
 
+// mkdtemp creates an exclusive, owner-only directory. Never forward the
+// parent's shared temp directory to a worker, even on Windows.
+export function childTemp() {
+  const parent = tmpdir();
+  if (!isAbsolute(parent)) throw new DiagnosticError("Absolute temporary directory required");
+  const dir = mkdtempSync(join(parent, "fg-child-"));
+  return {
+    env: { TMPDIR: dir, TMP: dir, TEMP: dir },
+    cleanup: () => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }),
+  };
+}
+
 export interface TirionRunResult {
   exitCode: number | null;
   timedOut: boolean;
@@ -184,11 +197,12 @@ export function runTirion(opts: { bin: string; argv: string[]; timeoutSecs: numb
   if (!isAbsolute(bin)) {
     return fail("refused: tirion binary path must be absolute, no PATH lookup");
   }
-  return new Promise((resolve) => {
+  const temp = childTemp();
+  return new Promise<TirionRunResult>((resolve) => {
     const child = spawn(bin, argv, { shell: false, windowsHide: true, cwd: opts.cwd,
       stdio: ["ignore", opts.cwd ? "ignore" : "pipe", "pipe"],
       env: { SystemRoot: process.env.SystemRoot, HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE,
-        LOCALAPPDATA: process.env.LOCALAPPDATA, APPDATA: process.env.APPDATA, TEMP: process.env.TEMP },
+        LOCALAPPDATA: process.env.LOCALAPPDATA, APPDATA: process.env.APPDATA, ...temp.env },
     });
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -214,7 +228,7 @@ export function runTirion(opts: { bin: string; argv: string[]; timeoutSecs: numb
         blocked: false,
       });
     });
-  });
+  }).finally(temp.cleanup);
 }
 
 export type SonarState = "unscanned" | "pending" | "failed" | "passed";

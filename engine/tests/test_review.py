@@ -87,6 +87,35 @@ def test_candidate_gate(tmp_path, offline_case):
             review.test_shape(bad)
 
 
+def test_candidate_only_reads_the_runs_own_workspace(tmp_path, offline_case, monkeypatch):
+    monkeypatch.setattr(review, "select_case", lambda db, config: offline_case)
+    source = author_double.boundary_test("discount_eligible", 1000)
+    item = {**DECISION, "test_source": source, "notes": "offline", "test_file": "tests/test_new.py"}
+    request = {"action": "review-candidate", "response": item}
+    worker = tmp_path / "review-worker" / "target"
+    worker.parent.mkdir()
+    batch.materialize({k: v.encode() for k, v in offline_case["files"].items()}, worker)
+    new_test = worker / item["test_file"]
+    new_test.write_bytes(source.encode())
+    assert review.review(None, tmp_path, {}, request)["test_source"] == source
+    for path in (str(worker), str(tmp_path / "missing"), "../other", None):
+        with pytest.raises(Blocked, match="Workspace overrides"):
+            review.review(None, tmp_path, {}, {**request, "workspace": path})
+
+    # A junction must not be followed, even if its contents would look valid.
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "is_junction", lambda path: path == worker / "tests")
+        patch.setattr(review.patchutil, "manifest", lambda root: pytest.fail("read through junction"))
+        with pytest.raises(Blocked, match="^Invalid worker workspace$"):
+            review.review(None, tmp_path, {}, request)
+
+    # The caller gets the same rejection for a mismatched, missing or non-file entry.
+    for change in (lambda: new_test.write_bytes(b"different"), new_test.unlink, new_test.mkdir):
+        change()
+        with pytest.raises(Blocked, match="^Invalid worker workspace$"):
+            review.review(None, tmp_path, {}, request)
+
+
 @pytest.mark.parametrize("bad_stage", ["collected", "pass_original", "fail_mutant", "pass_restored",
                                        "repeat_2", "full_suite", None])
 def test_differential_gate_offline(tmp_path, offline_case, monkeypatch, bad_stage):

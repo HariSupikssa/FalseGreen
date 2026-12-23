@@ -1,7 +1,9 @@
 // Real Omega graphs with explicit in-process doubles. Never invoke a paid provider here.
 import assert from 'node:assert/strict';
+import childProcess from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
 import test from 'node:test';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { executeBatch, exclusive, loadCheckpoint, command, engine } from '../dist/batch.js';
@@ -42,12 +44,26 @@ test('batch uses real Omega steps, skips checkpointed jobs and verifies ledger m
   assert.match(JSON.stringify(cp.state.nodes.triage), /test-only/);
 });
 
-test('batch denies active owners, unsafe IDs, bad targets and bad bridge requests', async t => {
+test('batch denies active owners, unsafe IDs and bad targets', async t => {
   const dir = isolated(t);
   await exclusive(dir, () => assert.rejects(exclusive(dir, async () => {}), /active/));
   await assert.rejects(command('run', '../unsafe', 'sample'), /Invalid/);
   await assert.rejects(command('run', 'b-offline', 'unknown'), /Usage/);
+});
+
+test('Python bridge isolates temp paths and cleans up after a rejected request', t => {
+  const spawn = t.mock.method(childProcess, 'spawnSync');
+  syncBuiltinESMExports();
+  t.after(() => {
+    spawn.mock.restore();
+    syncBuiltinESMExports();
+  });
   assert.throws(() => engine('../unsafe')('status'), /Unsafe/);
+  const {env} = spawn.mock.calls[0].arguments[2];
+  assert.equal(env.TEMP, env.TMP);
+  assert.equal(env.TEMP, env.TMPDIR);
+  assert.notEqual(env.TEMP, tmpdir());
+  assert.equal(existsSync(env.TEMP), false);
 });
 
 const item = {record:{mutation:{key:'test'},diff:'fixture'},files:{'shop.py':'','spec.md':'','tests/test_shop.py':''}};
@@ -101,6 +117,12 @@ test('provider timeout or malformed worker response fails closed without another
   assert.throws(() => workerResult('not-json'));
   assert.throws(() => workerResult('{"outcome":{"status":"failed"}}'));
   assert.deepEqual(workerResult('{"outcome":{"status":"completed"},"structured_output":{"test":1}}'), {test:1});
-  await assert.rejects(author('relative','test','offline',item,call), /Absolute/);
-  await assert.rejects(author(process.execPath,'test','offline',item,call), /did not complete/);
+  const dir = isolated(t);
+  await assert.rejects(author('relative','test','offline',item,call,dir), /Absolute/);
+  await assert.rejects(author(process.execPath,'test','offline',item,call,dir), /did not complete/);
+  const workspace = join(dir, 'review-worker');
+  assert.equal(existsSync(workspace), false);
+  mkdirSync(workspace);
+  await assert.rejects(author(process.execPath,'test','offline',item,call,dir), {code:'EEXIST'});
+  assert.equal(existsSync(workspace), true);
 });

@@ -8,7 +8,7 @@ import { agent, agentStep, defineWorkflow, inputStep, OmegaRuntime, outputStep,
   tool, toolStep, ToolRegistry, workflowEdge } from "@future-agi/omega-core";
 import { AgentWorkflowRunner, type AgentWorkflowCheckpoint } from "@future-agi/omega-core/workflow";
 import { appendTrace, saveCheckpointAtomic } from "./recovery.js";
-import { DiagnosticError, sha256 } from "./tools.js";
+import { childTemp, DiagnosticError, sha256 } from "./tools.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 export type Summary = { run: string; target: string; pin: string; jobs: string[]; completed: string[];
@@ -24,13 +24,19 @@ export function engine(run: string): Engine {
     join(location, win ? "python.exe" : "bin/python3");
   if (!python) throw new DiagnosticError("Project Python 3.12 required");
   return (action, args = {}) => {
-    const child = spawnSync(python, ["-I", "-B", "-S", "-X", "utf8", "-c",
-      "import sys; sys.path.insert(0,'engine'); from falsegreen.batch import main; sys.exit(main())"], {
-      cwd: root, windowsHide: true, shell: false, encoding: "utf8", timeout: 480_000, killSignal: "SIGKILL",
-      input: JSON.stringify({ ...args, action, run }), maxBuffer: 2_000_000,
-      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, USERPROFILE: process.env.USERPROFILE,
-        HOME: process.env.HOME, TEMP: process.env.TEMP, LOCALAPPDATA: process.env.LOCALAPPDATA },
-    });
+    const temp = childTemp();
+    let child;
+    try {
+      child = spawnSync(python, ["-I", "-B", "-S", "-X", "utf8", "-c",
+        "import sys; sys.path.insert(0,'engine'); from falsegreen.batch import main; sys.exit(main())"], {
+        cwd: root, windowsHide: true, shell: false, encoding: "utf8", timeout: 480_000, killSignal: "SIGKILL",
+        input: JSON.stringify({ ...args, action, run }), maxBuffer: 2_000_000,
+        env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, USERPROFILE: process.env.USERPROFILE,
+          HOME: process.env.HOME, LOCALAPPDATA: process.env.LOCALAPPDATA, ...temp.env },
+      });
+    } finally {
+      temp.cleanup();
+    }
     if (child.error || !child.stdout) throw new DiagnosticError("Engine process unavailable or timed out");
     const reply = JSON.parse(child.stdout);
     if (child.status !== 0 || reply.ok !== true) throw new DiagnosticError(reply.reason ?? "Engine refused request");

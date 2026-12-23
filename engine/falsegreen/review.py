@@ -2,9 +2,11 @@
 import ast
 import hashlib
 import json
+import stat
 import subprocess
 import tempfile
 from contextlib import closing
+from itertools import chain
 from pathlib import Path
 
 from . import batch, evidence, ledger, patchutil, validate
@@ -51,15 +53,19 @@ def evidence_gate(case, response):
 
 
 def check_tree(root, case, candidate):
-    if root.resolve() != root.absolute() or not root.is_dir():
-        raise Blocked("Unsafe workspace")
-    # patchutil intentionally skips .git and runs/work in a repository. Neither
-    # belongs in this private worker workspace, even as an empty directory.
-    expected = set(case["files"]) | {candidate["test_file"], "tests"}
-    for path in root.rglob("*"):
-        if path.relative_to(root).as_posix() not in expected or path.resolve() != path.absolute():
+    # Inspect the two permitted levels without following worker-created links
+    # or descending into unexpected directories (including .git and runs/work).
+    for folder in (root.parent, root, root / "tests"):
+        if not stat.S_ISDIR(folder.lstat().st_mode) or folder.is_junction():
+            raise Blocked("Unsafe workspace")
+    expected = set(case["files"]) | {candidate["test_file"]}
+    for path in chain(root.iterdir(), (root / "tests").iterdir()):
+        if path == root / "tests":
+            continue
+        if path.relative_to(root).as_posix() not in expected:
             raise Blocked("Unexpected worker edit")
-        if not path.is_dir() and (not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 32768):
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 32768:
             raise Blocked("Unsafe worker file")
     before = {k: batch.digest(v) for k, v in case["files"].items()}
     after = patchutil.manifest(str(root))
@@ -97,7 +103,10 @@ def candidate_gate(root, case, result):
             not patchutil.TEST_FILE_RE.fullmatch(result["test_file"]) or not isinstance(result.get("test_source"), str) or \
             not isinstance(result.get("notes"), str) or evidence_gate(case, {**result, "verdict": "killable"}) == HUMAN:
         raise Blocked("Malformed or unsupported candidate")
-    check_tree(root, case, result)
+    try:
+        check_tree(root, case, result)
+    except (OSError, Blocked):
+        raise Blocked("Invalid worker workspace") from None
     test_shape(result["test_source"])
     return {k: result[k] for k in ("test_file", "test_source", "evidence_refs")}
 
@@ -168,7 +177,10 @@ def review(db, directory, config, request):
     if action == "review-evidence":
         return evidence_gate(case, request.get("response"))
     if action == "review-candidate":
-        return candidate_gate(Path(request["workspace"]), case, request["response"])
+        # Never inspect a caller-selected path, even to report whether it exists.
+        if "workspace" in request:
+            raise Blocked("Workspace overrides are not permitted")
+        return candidate_gate(directory / "review-worker" / "target", case, request["response"])
     provider = "TIRION" if action == "review-validate" else request["provider"]
     if provider not in MODELS:
         raise Blocked("Unknown provider")
