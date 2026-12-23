@@ -1,0 +1,30 @@
+diff --git a/tests/test_fg_d5e0ee9a6a7ee7ca.py b/tests/test_fg_d5e0ee9a6a7ee7ca.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_d5e0ee9a6a7ee7ca.py
+@@ -0,0 +1,25 @@
++from datetime import timedelta
++
++import pytest
++from humanize import naturaldelta
++
++
++@pytest.mark.parametrize(
++    "value,expected",
++    [
++        (59, "59 seconds"),
++        (60, "a minute"),
++        (61, "a minute"),
++    ],
++)
++def test_naturaldelta_second_to_minute_boundary(value, expected):
++    assert naturaldelta(value) == expected
++
++
++def test_naturaldelta_sixty_seconds_timedelta():
++    assert naturaldelta(timedelta(seconds=60)) == "a minute"
++
++
++def test_naturaldelta_sixty_seconds_is_not_sixty_seconds():
++    assert naturaldelta(60) != "60 seconds"
++    assert naturaldelta(60) == "a minute"

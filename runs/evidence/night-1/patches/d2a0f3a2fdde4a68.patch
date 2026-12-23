@@ -1,0 +1,22 @@
+diff --git a/tests/test_fg_d2a0f3a2fdde4a68.py b/tests/test_fg_d2a0f3a2fdde4a68.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_d2a0f3a2fdde4a68.py
+@@ -0,0 +1,17 @@
++import humanize
++
++
++def test_clamp_value_equal_to_ceil_is_not_clamped():
++    assert humanize.clamp(0.99, format="{:.0%}", ceil=0.99) == "99%"
++    assert humanize.clamp(5, ceil=5) == "5"
++    assert humanize.clamp(5.0, ceil=5.0) == "5.0"
++
++
++def test_clamp_value_equal_to_ceil_has_no_ceil_token():
++    assert humanize.clamp(10, ceil=10, ceil_token="above ") == "10"
++    assert humanize.clamp(2.5, ceil_token=">", ceil=2.5) == "2.5"
++
++
++def test_clamp_value_above_and_below_ceil_still_behave():
++    assert humanize.clamp(11, ceil=10, ceil_token="above ") == "above 10"
++    assert humanize.clamp(9, ceil=10, ceil_token="above ") == "9"

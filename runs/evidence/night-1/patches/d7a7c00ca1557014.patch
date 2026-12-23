@@ -1,0 +1,31 @@
+diff --git a/tests/test_fg_d7a7c00ca1557014.py b/tests/test_fg_d7a7c00ca1557014.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_d7a7c00ca1557014.py
+@@ -0,0 +1,26 @@
++from humanize.time import Unit, _suppress_lower_units
++
++
++def test_suppress_lower_units_seconds_with_existing_suppress():
++    result = _suppress_lower_units(Unit.SECONDS, [Unit.DAYS])
++    assert result == {Unit.MICROSECONDS, Unit.MILLISECONDS, Unit.DAYS}
++    assert Unit.SECONDS not in result
++    assert Unit.MINUTES not in result
++
++
++def test_suppress_lower_units_hours_without_existing_suppress():
++    result = _suppress_lower_units(Unit.HOURS, [])
++    assert result == {
++        Unit.MICROSECONDS,
++        Unit.MILLISECONDS,
++        Unit.SECONDS,
++        Unit.MINUTES,
++    }
++    assert Unit.HOURS not in result
++    assert Unit.DAYS not in result
++
++
++def test_suppress_lower_units_microseconds_adds_nothing():
++    result = _suppress_lower_units(Unit.MICROSECONDS, [])
++    assert result == set()
++    assert Unit.MICROSECONDS not in result

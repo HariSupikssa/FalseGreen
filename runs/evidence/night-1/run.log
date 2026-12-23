@@ -433,3 +433,13 @@
 {"ts":"2026-12-23T10:17:43.070Z","event":"author","key":"be561ff77ad97633","attempt":0,"verdict":"accepted"}
 {"ts": "2026-12-23T10:23:07+00:00", "event": "candidate", "key": "bf399995f90ddb38", "number": 1, "status": "REJECTED", "reasons": ["differential: {\"original\": \"passed\", \"mutant\": \"passed\"}"], "stages": {"original": "passed", "mutant": "passed"}}
 {"ts":"2026-12-23T10:23:07.587Z","event":"author","key":"bf399995f90ddb38","attempt":0,"verdict":"rejected"}
+{"ts": "2026-12-23T10:26:22+00:00", "event": "candidate", "key": "c1cea1aedf22fa47", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T10:26:22.882Z","event":"author","key":"c1cea1aedf22fa47","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T10:26:42+00:00", "event": "candidate", "key": "d2a0f3a2fdde4a68", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T10:26:42.409Z","event":"author","key":"d2a0f3a2fdde4a68","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T10:28:19+00:00", "event": "candidate", "key": "d58879cd5286eaeb", "number": 1, "status": "REJECTED", "reasons": ["naming: fake_quotient_and_remainder breaks target convention"], "stages": {}}
+{"ts":"2026-12-23T10:28:19.919Z","event":"author","key":"d58879cd5286eaeb","attempt":0,"verdict":"rejected"}
+{"ts": "2026-12-23T10:31:53+00:00", "event": "candidate", "key": "d5e0ee9a6a7ee7ca", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T10:31:53.584Z","event":"author","key":"d5e0ee9a6a7ee7ca","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T10:32:35+00:00", "event": "candidate", "key": "d7a7c00ca1557014", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T10:32:35.812Z","event":"author","key":"d7a7c00ca1557014","attempt":0,"verdict":"accepted"}
