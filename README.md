@@ -9,10 +9,10 @@ code evidence to propose a test or flag the case for human review.
 
 Built for WeMakeDevs **Night Shift** with **Tirion**, **Omega** and **SonarQube Cloud**.
 
-**[Watch the team demo](https://github.com/HariSupikssa/FalseGreen/blob/run-evidence/demo-2.mp4)** · **[Replay the dashboard](https://harisupikssa.github.io/FalseGreen/dashboard.html)** · **[Inspect the logs and patches](https://github.com/HariSupikssa/FalseGreen/tree/run-evidence)**
+**[Replay the dashboard](https://harisupikssa.github.io/FalseGreen/dashboard.html)** · **[Inspect the logs and patches](https://github.com/HariSupikssa/FalseGreen/tree/run-evidence)**
 
-The video shows Tirion building the [dashboard](dashboard/index.html), the crew
-running, a mid-mutant kill and recovery. Waits are shortened. There is also an
+The [dashboard](dashboard/index.html), written by Tirion, replays each run from its real log,
+including a mid-mutant kill and recovery. There is also an
 [earlier terminal demo](https://github.com/HariSupikssa/FalseGreen/blob/run-evidence/demo.mp4).
 
 ## What happened on Humanize
