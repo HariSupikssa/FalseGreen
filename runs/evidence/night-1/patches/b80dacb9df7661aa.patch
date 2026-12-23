@@ -1,0 +1,18 @@
+diff --git a/tests/test_fg_b80dacb9df7661aa.py b/tests/test_fg_b80dacb9df7661aa.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_b80dacb9df7661aa.py
+@@ -0,0 +1,13 @@
++from humanize.time import Unit, _quotient_and_remainder
++
++
++def test_minimum_unit_float_format_zero_remainder():
++    assert _quotient_and_remainder(36, 24, Unit.DAYS, Unit.DAYS, [], "%0.2f") == (1.5, 0)
++
++
++def test_minimum_unit_int_format_zero_remainder():
++    assert _quotient_and_remainder(90, 60, Unit.MINUTES, Unit.MINUTES, [], "%d") == (1, 0)
++
++
++def test_minimum_unit_exact_division_zero_remainder():
++    assert _quotient_and_remainder(48, 24, Unit.DAYS, Unit.DAYS, [], "%0.2f") == (2.0, 0)

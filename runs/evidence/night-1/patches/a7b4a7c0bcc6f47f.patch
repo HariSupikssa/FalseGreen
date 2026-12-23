@@ -1,0 +1,18 @@
+diff --git a/tests/test_fg_a7b4a7c0bcc6f47f.py b/tests/test_fg_a7b4a7c0bcc6f47f.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_a7b4a7c0bcc6f47f.py
+@@ -0,0 +1,13 @@
++"""Mutation test: 1 year + 2 months must not collapse to 1 year, 1 month."""
++
++import datetime as dt
++
++import humanize
++
++
++def test_naturaldelta_one_year_two_months() -> None:
++    assert humanize.naturaldelta(dt.timedelta(days=365 + 60)) == "1 year, 2 months"
++
++
++def test_naturaldelta_one_year_two_months_just_over_threshold() -> None:
++    assert humanize.naturaldelta(dt.timedelta(days=365 + 46)) == "1 year, 2 months"

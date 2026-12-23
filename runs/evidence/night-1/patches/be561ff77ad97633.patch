@@ -1,0 +1,30 @@
+diff --git a/tests/test_fg_be561ff77ad97633.py b/tests/test_fg_be561ff77ad97633.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_be561ff77ad97633.py
+@@ -0,0 +1,25 @@
++import pytest
++
++import humanize
++import humanize.number
++
++
++def test_intcomma_only_thousands_separator_differs(monkeypatch):
++    monkeypatch.setattr(humanize.number, "thousands_separator", lambda: "_")
++    monkeypatch.setattr(humanize.number, "decimal_separator", lambda: ".")
++
++    assert humanize.intcomma(1234567) == "1_234_567"
++
++
++def test_intcomma_only_decimal_separator_differs(monkeypatch):
++    monkeypatch.setattr(humanize.number, "thousands_separator", lambda: ",")
++    monkeypatch.setattr(humanize.number, "decimal_separator", lambda: ";")
++
++    assert humanize.intcomma(1234.5, ndigits=1) == "1,234;5"
++
++
++def test_intcomma_both_separators_differ(monkeypatch):
++    monkeypatch.setattr(humanize.number, "thousands_separator", lambda: ".")
++    monkeypatch.setattr(humanize.number, "decimal_separator", lambda: ",")
++
++    assert humanize.intcomma(1234567.89, ndigits=2) == "1.234.567,89"

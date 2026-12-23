@@ -423,3 +423,13 @@
 {"ts":"2026-12-23T10:12:11.490Z","event":"author","key":"9bc7db555770c547","attempt":0,"verdict":"accepted"}
 {"ts": "2026-12-23T10:12:43+00:00", "event": "candidate", "key": "a789f7da9b8cca4e", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
 {"ts":"2026-12-23T10:12:43.523Z","event":"author","key":"a789f7da9b8cca4e","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T10:14:04+00:00", "event": "candidate", "key": "a7b4a7c0bcc6f47f", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T10:14:04.538Z","event":"author","key":"a7b4a7c0bcc6f47f","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T10:14:56+00:00", "event": "candidate", "key": "b2bf4399f5059324", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T10:14:56.568Z","event":"author","key":"b2bf4399f5059324","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T10:17:06+00:00", "event": "candidate", "key": "b80dacb9df7661aa", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T10:17:06.727Z","event":"author","key":"b80dacb9df7661aa","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T10:17:43+00:00", "event": "candidate", "key": "be561ff77ad97633", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T10:17:43.070Z","event":"author","key":"be561ff77ad97633","attempt":0,"verdict":"accepted"}
+{"ts": "2026-12-23T10:23:07+00:00", "event": "candidate", "key": "bf399995f90ddb38", "number": 1, "status": "REJECTED", "reasons": ["differential: {\"original\": \"passed\", \"mutant\": \"passed\"}"], "stages": {"original": "passed", "mutant": "passed"}}
+{"ts":"2026-12-23T10:23:07.587Z","event":"author","key":"bf399995f90ddb38","attempt":0,"verdict":"rejected"}

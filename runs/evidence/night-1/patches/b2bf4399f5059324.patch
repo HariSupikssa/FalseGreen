@@ -1,0 +1,29 @@
+diff --git a/tests/test_fg_b2bf4399f5059324.py b/tests/test_fg_b2bf4399f5059324.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_b2bf4399f5059324.py
+@@ -0,0 +1,24 @@
++import datetime
++
++import pytest
++from humanize import naturaldelta
++
++
++@pytest.mark.parametrize(
++    ("microseconds", "expected"),
++    [
++        (999, "999 microseconds"),
++        (1000, "1 millisecond"),
++        (1001, "1 millisecond"),
++    ],
++)
++def test_naturaldelta_microsecond_to_millisecond_boundary(microseconds, expected):
++    delta = datetime.timedelta(microseconds=microseconds)
++
++    assert naturaldelta(delta, minimum_unit="microseconds") == expected
++
++
++def test_naturaldelta_exactly_one_millisecond_with_microseconds_unit():
++    delta = datetime.timedelta(microseconds=1000)
++
++    assert naturaldelta(delta, minimum_unit="microseconds") == "1 millisecond"
