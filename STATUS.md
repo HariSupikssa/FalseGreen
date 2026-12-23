@@ -1,11 +1,11 @@
 # Night Shift run `night-1` (live, auto-published)
 
 - Started (UTC): `2026-12-23T09:16:23+00:00`
-- Last event (UTC): `2026-12-23T09:23:08+00:00`
-- **Elapsed: 0.11 h** · published `2026-12-23T09:23:11+00:00`
+- Last event (UTC): `2026-12-23T09:33:18+00:00`
+- **Elapsed: 0.28 h** · published `2026-12-23T09:33:23+00:00`
 - Target: python-humanize/humanize @ `064703f`
-- Mutants: {'KILLED': 177, 'SURVIVED': 31, 'UNEXECUTED': 82}
-- Triage verdicts: {}
+- Mutants: {'KILLED': 269, 'SURVIVED': 48}
+- Triage verdicts: {'killable': 19, 'equivalent': 10, 'needs_human': 4}
 - Tirion tests: {} · authoring attempts: 0
 - Restarts/resumes: 0 · crew errors: 0
 - Idle watch checks (no work, only polling upstream): 0
@@ -14,16 +14,16 @@
 Full log: [`runs/evidence/night-1/run.log`](runs/evidence/night-1/run.log)
 
 ## Latest events
-- `2026-12-23T09:22:36+00:00` mutant 767bb5328da24f9e KILLED
-- `2026-12-23T09:22:39+00:00` mutant 78247ebf8bb428fd KILLED
-- `2026-12-23T09:22:41+00:00` mutant 78ff7ab79e333186 SURVIVED
-- `2026-12-23T09:22:44+00:00` mutant 7c20188d6240883a KILLED
-- `2026-12-23T09:22:47+00:00` mutant 7cd209b729e4c426 KILLED
-- `2026-12-23T09:22:51+00:00` mutant 7cfb035588597627 KILLED
-- `2026-12-23T09:22:54+00:00` mutant 82ce4a3c84c5fa40 SURVIVED
-- `2026-12-23T09:22:56+00:00` mutant 8384d580fefcd491 KILLED
-- `2026-12-23T09:22:58+00:00` mutant 8538eec02cba3069 KILLED
-- `2026-12-23T09:23:03+00:00` mutant 854a954d60b39790 KILLED
-- `2026-12-23T09:23:06+00:00` mutant 85b7e579018ebc2f KILLED
-- `2026-12-23T09:23:08+00:00` mutant 867a14d089f5c9a3 KILLED
+- `2026-12-23T09:32:15.886Z` triage 82ce4a3c84c5fa40 equivalent
+- `2026-12-23T09:32:19.213Z` triage 883ac6b9c91edb59 equivalent
+- `2026-12-23T09:32:23.967Z` triage 8c7277ba3ce7e178 killable
+- `2026-12-23T09:32:27.971Z` triage 8fd1c5c84c537b11 equivalent
+- `2026-12-23T09:32:32.756Z` triage 95f70c6cade0514c killable
+- `2026-12-23T09:32:43.450Z` triage 95f8348a73e089dc killable
+- `2026-12-23T09:32:53.151Z` triage 97d5c785548ea15a needs_human
+- `2026-12-23T09:33:00.927Z` triage 9ba98a0a57954791 killable
+- `2026-12-23T09:33:02.727Z` triage 9bc7db555770c547 killable
+- `2026-12-23T09:33:11.352Z` triage 9fccf2330b5f7ab7 equivalent
+- `2026-12-23T09:33:15.467Z` triage a68c65e469e059b1 equivalent
+- `2026-12-23T09:33:18.631Z` triage a789f7da9b8cca4e killable
 
