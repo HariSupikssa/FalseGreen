@@ -1,0 +1,41 @@
+{"ts":"2026-12-23T16:31:45.845Z","event":"night_start","runId":"demo-2"}
+{"ts": "2026-12-23T16:31:46+00:00", "event": "start", "reclaimed": 0, "mutants": {}}
+{"ts": "2026-12-23T16:32:02+00:00", "event": "baseline_passed", "sites": 17}
+{"ts": "2026-12-23T16:32:08+00:00", "event": "mutant", "key": "268f8ca6588b329b", "status": "KILLED", "operator": "CONST", "replacement": "1000->1001", "line": 90, "secs": 5.4, "mutants": {"KILLED": 1, "UNEXECUTED": 16}}
+{"ts": "2026-12-23T16:32:13+00:00", "event": "mutant", "key": "2d1b742b490f2f2d", "status": "KILLED", "operator": "CONST", "replacement": "1024->1025", "line": 90, "secs": 5.6, "mutants": {"KILLED": 2, "UNEXECUTED": 15}}
+{"ts": "2026-12-23T16:32:19+00:00", "event": "mutant", "key": "3767a99511b41363", "status": "KILLED", "operator": "CONST", "replacement": "1->2", "line": 110, "secs": 5.3, "mutants": {"KILLED": 3, "UNEXECUTED": 14}}
+{"ts": "2026-12-23T16:32:23+00:00", "event": "mutant", "key": "3db2c5bf85bfec99", "status": "KILLED", "operator": "CMP", "replacement": "Eq->NotEq", "line": 94, "secs": 4.1, "mutants": {"KILLED": 4, "UNEXECUTED": 13}}
+{"ts": "2026-12-23T16:32:26+00:00", "event": "mutant", "key": "4fe33bcfd5b294b5", "status": "KILLED", "operator": "CMP", "replacement": "Lt->LtE", "line": 97, "secs": 2.8, "mutants": {"KILLED": 5, "UNEXECUTED": 12}}
+{"ts": "2026-12-23T16:32:29+00:00", "event": "mutant", "key": "56825be4502754f3", "status": "KILLED", "operator": "ARITH", "replacement": "Div->Mult", "line": 107, "secs": 3.1, "mutants": {"KILLED": 6, "UNEXECUTED": 11}}
+{"ts": "2026-12-23T16:32:31+00:00", "event": "mutant", "key": "5863dd68950dc7c9", "status": "KILLED", "operator": "BOOL", "replacement": "And->Or", "line": 94, "secs": 2.6, "mutants": {"KILLED": 7, "UNEXECUTED": 10}}
+{"ts": "2026-12-23T16:32:35+00:00", "event": "mutant", "key": "655b75a7c0f6dd72", "status": "KILLED", "operator": "CONST", "replacement": "1->2", "line": 94, "secs": 3.4, "mutants": {"KILLED": 8, "UNEXECUTED": 9}}
+{"ts":"2026-12-23T16:33:42.397Z","event":"night_start","runId":"demo-2"}
+{"ts": "2026-12-23T16:33:42+00:00", "event": "resume", "reclaimed": 1, "mutants": {"KILLED": 8, "UNEXECUTED": 9}}
+{"ts": "2026-12-23T16:33:46+00:00", "event": "mutant", "key": "710a3c287dbc0bd9", "status": "KILLED", "operator": "ARITH", "replacement": "Div->Mult", "line": 110, "secs": 4.1, "mutants": {"KILLED": 9, "UNEXECUTED": 8}}
+{"ts": "2026-12-23T16:33:49+00:00", "event": "mutant", "key": "717f54cb444334d8", "status": "KILLED", "operator": "CONST", "replacement": "1->2", "line": 108, "secs": 2.5, "mutants": {"KILLED": 10, "UNEXECUTED": 7}}
+{"ts": "2026-12-23T16:33:55+00:00", "event": "mutant", "key": "9ba98a0a57954791", "status": "SURVIVED", "operator": "CMP", "replacement": "Lt->LtE", "line": 107, "secs": 6.4, "mutants": {"KILLED": 10, "SURVIVED": 1, "UNEXECUTED": 6}}
+{"ts": "2026-12-23T16:33:58+00:00", "event": "mutant", "key": "b65c56cff602e051", "status": "KILLED", "operator": "BOOL", "replacement": "And->Or", "line": 107, "secs": 2.7, "mutants": {"KILLED": 11, "SURVIVED": 1, "UNEXECUTED": 5}}
+{"ts": "2026-12-23T16:34:03+00:00", "event": "mutant", "key": "bcc90379982f3a3c", "status": "KILLED", "operator": "BOOL", "replacement": "Or->And", "line": 90, "secs": 4.9, "mutants": {"KILLED": 12, "SURVIVED": 1, "UNEXECUTED": 4}}
+{"ts": "2026-12-23T16:34:07+00:00", "event": "mutant", "key": "d0f4b15150ba0acf", "status": "KILLED", "operator": "ARITH", "replacement": "Add->Sub", "line": 110, "secs": 4.1, "mutants": {"KILLED": 13, "SURVIVED": 1, "UNEXECUTED": 3}}
+{"ts": "2026-12-23T16:34:11+00:00", "event": "mutant", "key": "dc52df66208d8ebc", "status": "KILLED", "operator": "CMP", "replacement": "GtE->Gt", "line": 107, "secs": 4.0, "mutants": {"KILLED": 14, "SURVIVED": 1, "UNEXECUTED": 2}}
+{"ts": "2026-12-23T16:34:14+00:00", "event": "mutant", "key": "df129916e3cb03b7", "status": "KILLED", "operator": "ARITH", "replacement": "Add->Sub", "line": 110, "secs": 3.6, "mutants": {"KILLED": 15, "SURVIVED": 1, "UNEXECUTED": 1}}
+{"ts": "2026-12-23T16:34:18+00:00", "event": "mutant", "key": "e4e4cc6ee390946a", "status": "KILLED", "operator": "ARITH", "replacement": "Sub->Add", "line": 110, "secs": 3.5, "mutants": {"KILLED": 16, "SURVIVED": 1}}
+{"ts": "2026-12-23T16:34:18+00:00", "event": "sweep_done", "remaining": 0}
+{"ts": "2026-12-23T16:34:18+00:00", "event": "start", "reclaimed": 0, "mutants": {"KILLED": 16, "SURVIVED": 1}}
+{"ts": "2026-12-23T16:34:23+00:00", "event": "mutant", "key": "0ccaaa1548bd04b6", "status": "KILLED", "operator": "CMP", "replacement": "Eq->NotEq", "line": 35, "secs": 5.0, "mutants": {"KILLED": 17, "SURVIVED": 1, "UNEXECUTED": 9}}
+{"ts": "2026-12-23T16:34:27+00:00", "event": "mutant", "key": "0d7508795df84bdb", "status": "KILLED", "operator": "CONST", "replacement": "1->2", "line": 35, "secs": 3.6, "mutants": {"KILLED": 18, "SURVIVED": 1, "UNEXECUTED": 8}}
+{"ts": "2026-12-23T16:34:30+00:00", "event": "mutant", "key": "1a2591f8bb7d143f", "status": "KILLED", "operator": "CONST", "replacement": "1->2", "line": 40, "secs": 2.8, "mutants": {"KILLED": 19, "SURVIVED": 1, "UNEXECUTED": 7}}
+{"ts": "2026-12-23T16:34:32+00:00", "event": "mutant", "key": "343a94d1da0c4246", "status": "KILLED", "operator": "CONST", "replacement": "1->2", "line": 40, "secs": 2.3, "mutants": {"KILLED": 20, "SURVIVED": 1, "UNEXECUTED": 6}}
+{"ts": "2026-12-23T16:34:35+00:00", "event": "mutant", "key": "3a365a93e3f2432e", "status": "KILLED", "operator": "CONST", "replacement": "0->1", "line": 36, "secs": 2.8, "mutants": {"KILLED": 21, "SURVIVED": 1, "UNEXECUTED": 5}}
+{"ts": "2026-12-23T16:34:37+00:00", "event": "mutant", "key": "4d4a82368d833254", "status": "KILLED", "operator": "CONST", "replacement": "1->2", "line": 38, "secs": 1.9, "mutants": {"KILLED": 22, "SURVIVED": 1, "UNEXECUTED": 4}}
+{"ts": "2026-12-23T16:34:38+00:00", "event": "mutant", "key": "8fa24b640ac296cd", "status": "KILLED", "operator": "ARITH", "replacement": "Add->Sub", "line": 40, "secs": 1.7, "mutants": {"KILLED": 23, "SURVIVED": 1, "UNEXECUTED": 3}}
+{"ts": "2026-12-23T16:34:41+00:00", "event": "mutant", "key": "a6f9443a4c242625", "status": "KILLED", "operator": "CONST", "replacement": "2->3", "line": 37, "secs": 2.7, "mutants": {"KILLED": 24, "SURVIVED": 1, "UNEXECUTED": 2}}
+{"ts": "2026-12-23T16:34:48+00:00", "event": "mutant", "key": "ce7375e56671ae0e", "status": "KILLED", "operator": "CMP", "replacement": "Eq->NotEq", "line": 37, "secs": 7.0, "mutants": {"KILLED": 25, "SURVIVED": 1, "UNEXECUTED": 1}}
+{"ts": "2026-12-23T16:34:54+00:00", "event": "mutant", "key": "eba43186931c747e", "status": "KILLED", "operator": "CONST", "replacement": "0->1", "line": 38, "secs": 5.9, "mutants": {"KILLED": 26, "SURVIVED": 1}}
+{"ts": "2026-12-23T16:34:54+00:00", "event": "sweep_done", "remaining": 0}
+{"ts":"2026-12-23T16:35:05.232Z","event":"triage","key":"9ba98a0a57954791","verdict":"killable"}
+{"ts": "2026-12-23T16:35:57+00:00", "event": "candidate", "key": "9ba98a0a57954791", "number": 1, "status": "ACCEPTED", "reasons": [], "stages": {"original": "passed", "mutant": "failed", "repeats": ["passed", "passed", "passed"], "full": "passed"}}
+{"ts":"2026-12-23T16:35:57.316Z","event":"author","key":"9ba98a0a57954791","attempt":0,"verdict":"accepted"}
+{"ts":"2026-12-23T16:35:57.644Z","event":"gate","patches":1,"gate":"unscanned"}
+{"ts":"2026-12-23T16:36:04.608Z","event":"night_done","report":"/root/FalseGreen/runs/demo-2/morning-report.md","gate":"unscanned"}
+{"ts":"2026-12-23T16:36:04.609Z","event":"shift_done","hours":0.07}
