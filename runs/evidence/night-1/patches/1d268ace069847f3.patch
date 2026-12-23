@@ -1,0 +1,23 @@
+diff --git a/tests/test_fg_1d268ace069847f3.py b/tests/test_fg_1d268ace069847f3.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_1d268ace069847f3.py
+@@ -0,0 +1,18 @@
++import datetime as dt
++
++import humanize
++
++
++def test_precisedelta_years_minimum_unit_one_year():
++    assert humanize.precisedelta(dt.timedelta(days=365), minimum_unit="years") == "1 year"
++
++
++def test_precisedelta_years_minimum_unit_two_years():
++    assert humanize.precisedelta(dt.timedelta(days=365 * 2), minimum_unit="years") == "2 years"
++
++
++def test_precisedelta_years_minimum_unit_many_years():
++    assert (
++        humanize.precisedelta(dt.timedelta(days=365 * 1963), minimum_unit="years")
++        == "1,963 years"
++    )

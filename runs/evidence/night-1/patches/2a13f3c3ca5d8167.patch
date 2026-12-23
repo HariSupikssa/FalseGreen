@@ -1,0 +1,16 @@
+diff --git a/tests/test_fg_2a13f3c3ca5d8167.py b/tests/test_fg_2a13f3c3ca5d8167.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_fg_2a13f3c3ca5d8167.py
+@@ -0,0 +1,11 @@
++import humanize
++
++
++def test_metric_exponent_minus_31_uses_scientific():
++    # Mid-decade value so math.floor(math.log10(5e-31)) is robustly -31,
++    # which is < -30 (original) and therefore takes the scientific branch.
++    assert humanize.metric(5e-31) == "5.00 x 10\u207b\u00b3\u00b9"
++
++
++def test_metric_exponent_minus_31_with_unit_and_negative():
++    assert humanize.metric(-5e-31, "V") == "-5.00 x 10\u207b\u00b3\u00b9V"
