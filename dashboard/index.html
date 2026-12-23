@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FalseGreen — Night-crew replay</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #0d1117; color: #e6edf3;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px; line-height: 1.35;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 8px 14px; border-bottom: 1px solid #30363d; background: #161b22;
+  }
+  header h1 { font-size: 20px; margin: 0; white-space: nowrap; }
+  header .tagline { font-style: italic; color: #c9d1d9; font-size: 13px; }
+  header .spacer { flex: 1; }
+  header label { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  select, button, input[type="range"] { font-size: 13px; }
+  select, button {
+    background: #0d1117; color: #e6edf3; border: 1px solid #30363d;
+    border-radius: 6px; padding: 5px 8px;
+  }
+  button { cursor: pointer; min-width: 76px; }
+  #clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; white-space: nowrap; }
+  #pipeline {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+    padding: 10px 14px 4px;
+  }
+  .stage {
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    padding: 7px 8px; text-align: center; min-width: 0;
+  }
+  .stage .name { font-weight: 700; font-size: 14px; }
+  .stage .caption { color: #8b949e; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stage.active { border-color: #58a6ff; box-shadow: 0 0 0 1px #58a6ff inset; background: #1c2733; }
+  #counters {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    padding: 6px 14px 8px;
+  }
+  .counter {
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    padding: 8px 12px; text-align: center;
+  }
+  .counter .value { font-size: 26px; font-weight: 800; line-height: 1.1; }
+  .counter .label { color: #c9d1d9; font-size: 13px; }
+  #banner {
+    display: none; margin: 0 14px 8px; padding: 8px 12px;
+    background: #3d1114; border: 1px solid #f85149; color: #ffb4ae;
+    border-radius: 8px; font-size: 13px;
+  }
+  #banner.show { display: block; }
+  main {
+    flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; padding: 0 14px 10px;
+  }
+  .column { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+  .panel {
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    padding: 10px 12px; display: flex; flex-direction: column; min-height: 0;
+  }
+  .panel h2 { font-size: 14px; margin: 0 0 8px; }
+  #bugsPanel { flex: 1; min-height: 0; }
+  #squares { display: flex; flex-wrap: wrap; gap: 3px; overflow-y: auto; align-content: flex-start; min-height: 0; flex: 1; }
+  .square { border-radius: 3px; flex: 0 0 auto; border: 1px solid rgba(230,237,243,0.25); }
+  .legend { margin-top: 8px; font-size: 13px; color: #c9d1d9; display: flex; flex-wrap: wrap; gap: 12px; }
+  .legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+  #blindPanel { flex: 0 0 auto; }
+  #blindBody { font-size: 13px; }
+  #blindBody .proof { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 6px; color: #c9d1d9; word-break: break-word; }
+  #logPanel { flex: 1; min-height: 0; }
+  #logLines {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+    overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+    min-height: 0; flex: 1;
+  }
+  .log-line {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    padding: 1px 0; color: #e6edf3;
+  }
+  .log-line.survived { color: #d29922; }
+  .log-line.resume { color: #f85149; }
+  .log-line.accepted { color: #3fb950; }
+  #reportPanel { flex: 1; min-height: 0; display: none; }
+  #reportPanel.show { display: flex; }
+  #reportPanel pre {
+    flex: 1; min-height: 0; overflow: auto; white-space: pre-wrap; word-break: break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; margin: 0;
+  }
+  .error { color: #f85149; font-size: 14px; padding: 6px 0; }
+  #controls {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 14px; border-top: 1px solid #30363d; background: #161b22; flex-wrap: wrap;
+  }
+  #controls label { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  #controls label[for="scrub"] { flex: 1; }
+  #scrub { flex: 1; min-width: 180px; }
+  #progress { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; white-space: nowrap; }
+  @media (max-width: 900px) {
+    body { overflow: auto; height: auto; }
+    html { height: auto; }
+    main { grid-template-columns: 1fr; }
+    #pipeline { grid-template-columns: repeat(3, 1fr); }
+    #counters { grid-template-columns: repeat(2, 1fr); }
+    #logLines { max-height: 320px; }
+    #bugsPanel { min-height: 180px; }
+    #logPanel { min-height: 300px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>FalseGreen</h1>
+  <span class="tagline">Your tests passed. But would they have caught the bug?</span>
+  <span class="spacer"></span>
+  <label for="runSelect">Run
+    <select id="runSelect" aria-label="Select run">
+      <option value="demo-2">demo-2</option>
+      <option value="demo-1">demo-1</option>
+      <option value="night-1">night-1</option>
+      <option value="night-2">night-2</option>
+    </select>
+  </label>
+  <span id="clock" aria-label="Current event time in UTC">—</span>
+</header>
+
+<section id="pipeline" aria-label="Pipeline stages">
+  <div class="stage" data-stage="Scout"><div class="name">Scout</div><div class="caption">Docker sweep</div></div>
+  <div class="stage" data-stage="Triage"><div class="name">Triage</div><div class="caption">Omega agent</div></div>
+  <div class="stage" data-stage="Author"><div class="name">Author</div><div class="caption">Tirion</div></div>
+  <div class="stage" data-stage="Verifier"><div class="name">Verifier</div><div class="caption">Docker proof</div></div>
+  <div class="stage" data-stage="Gate"><div class="name">Gate</div><div class="caption">SonarQube</div></div>
+  <div class="stage" data-stage="Reporter"><div class="name">Reporter</div><div class="caption">Omega agent</div></div>
+</section>
+
+<section id="counters" aria-label="Counters">
+  <div class="counter"><div class="value" id="cPlanted">0</div><div class="label">Bugs planted</div></div>
+  <div class="counter"><div class="value" id="cCaught">0</div><div class="label">Caught by existing tests</div></div>
+  <div class="counter"><div class="value" id="cBlind">0</div><div class="label">Blind spots found</div></div>
+  <div class="counter"><div class="value" id="cFixed">0</div><div class="label">Fixed by a new test</div></div>
+</section>
+
+<div id="banner" role="alert"></div>
+
+<main>
+  <div class="column">
+    <section class="panel" id="bugsPanel" aria-label="Every planted bug">
+      <h2>Every planted bug</h2>
+      <div id="errorBox"></div>
+      <div id="squares" aria-label="Mutant squares"></div>
+      <div class="legend" aria-label="Legend">
+        <span><span class="sw" style="background:#3fb950"></span>KILLED — caught by existing tests</span>
+        <span><span class="sw" style="background:#d29922"></span>SURVIVED — blind spot</span>
+        <span><span class="sw" style="background:#58a6ff"></span>SURVIVED, now fixed — ACCEPTED candidate</span>
+      </div>
+    </section>
+    <section class="panel" id="blindPanel" aria-label="Latest blind spot">
+      <h2>Latest blind spot</h2>
+      <div id="blindBody">None found yet</div>
+    </section>
+  </div>
+  <div class="column">
+    <section class="panel" id="logPanel" aria-label="Live log">
+      <h2>Live log</h2>
+      <div id="logLines"></div>
+    </section>
+    <section class="panel" id="reportPanel" aria-label="Morning report">
+      <h2>Morning report</h2>
+      <pre id="reportText"></pre>
+    </section>
+  </div>
+</main>
+
+<footer id="controls">
+  <button id="playBtn" type="button" aria-label="Play or pause replay">Pause</button>
+  <label for="speedSelect">Speed
+    <select id="speedSelect" aria-label="Playback speed">
+      <option value="1">1x</option>
+      <option value="4">4x</option>
+      <option value="16">16x</option>
+      <option value="60">60x</option>
+    </select>
+  </label>
+  <label for="scrub">Timeline
+    <input type="range" id="scrub" aria-label="Timeline scrubber" min="0" max="0" step="1" value="0">
+  </label>
+  <span id="progress">0:00 / 0:00</span>
+</footer>
+
+<script>
+"use strict";
+
+// ---------- Run selection ----------
+const params = new URLSearchParams(location.search);
+const rawRun = params.get("run") || "demo-2";
+const run = /^[\w-]+$/.test(rawRun) ? rawRun : "demo-2";
+const runSelect = document.getElementById("runSelect");
+runSelect.value = run;
+runSelect.addEventListener("change", function () {
+  location.search = "?run=" + encodeURIComponent(runSelect.value);
+});
+
+// ---------- DOM refs ----------
+const clockEl = document.getElementById("clock");
+const stageEls = Array.prototype.slice.call(document.querySelectorAll(".stage"));
+const cPlanted = document.getElementById("cPlanted");
+const cCaught = document.getElementById("cCaught");
+const cBlind = document.getElementById("cBlind");
+const cFixed = document.getElementById("cFixed");
+const bannerEl = document.getElementById("banner");
+const squaresEl = document.getElementById("squares");
+const blindBody = document.getElementById("blindBody");
+const logPanel = document.getElementById("logPanel");
+const logLines = document.getElementById("logLines");
+const reportPanel = document.getElementById("reportPanel");
+const reportText = document.getElementById("reportText");
+const errorBox = document.getElementById("errorBox");
+const playBtn = document.getElementById("playBtn");
+const speedSelect = document.getElementById("speedSelect");
+const scrub = document.getElementById("scrub");
+const progressEl = document.getElementById("progress");
+
+// ---------- Pure view computation ----------
+function word(v) {
+  if (v === true || v === "passed" || v === "pass" || v === "PASS" || v === "PASSED") return "passed";
+  if (v === false || v === "failed" || v === "fail" || v === "FAIL" || v === "FAILED") return "failed";
+  if (typeof v === "string" && v.length) return v.toLowerCase();
+  return String(v);
+}
+function proofText(candidate) {
+  const st = (candidate && candidate.stages) || {};
+  const parts = [];
+  if (st.original != null) parts.push("original: " + word(st.original));
+  if (st.mutant != null) parts.push("mutant: " + word(st.mutant));
+  if (Array.isArray(st.repeats)) {
+    const repeats = st.repeats;
+    let repeatsWord = "passed";
+    if (repeats.length) {
+      repeatsWord = repeats.every(function (r) { return word(r) === "passed"; }) ? "passed" : "failed";
+    }
+    parts.push(repeats.length + " repeats: " + repeatsWord);
+  }
+  if (st.full != null) parts.push("full suite: " + word(st.full));
+  if (!parts.length) {
+    const reasons = candidate && Array.isArray(candidate.reasons) ? candidate.reasons : [];
+    return "rejected before running: " + (reasons.length ? String(reasons[0]) : "");
+  }
+  return parts.join(", ");
+}
+function mutantsText(m) {
+  if (m == null) return "";
+  if (typeof m === "object") {
+    const entries = Object.keys(m).map(function (k) { return k + " " + String(m[k]); });
+    return entries.join(", ");
+  }
+  return String(m);
+}
+const STAGE_FOR = {
+  night_start: "Scout", mutant: "Scout", start: "Scout", resume: "Scout",
+  baseline_passed: "Scout", sweep_done: "Scout",
+  triage: "Triage", author: "Author", candidate: "Verifier",
+  gate: "Gate", night_done: "Reporter", shift_done: "Reporter"
+};
+// Pure: whole view derived only from events with time <= t (t in ms since first event).
+function computeView(events, t, firstTime) {
+  const upto = [];
+  for (let i = 0; i < events.length; i++) {
+    if (events[i].time - firstTime <= t) upto.push(events[i]);
+  }
+  const mutants = [];
+  const acceptedKeys = new Set();
+  const triageByKey = {};
+  const candidateByKey = {};
+  let caught = 0, blind = 0, latestSurvived = null, resume = null, nightDone = false;
+  for (const e of upto) {
+    const d = e.data;
+    if (e.event === "mutant") {
+      mutants.push(e);
+      if (d.status === "KILLED") caught++;
+      else if (d.status === "SURVIVED") { blind++; latestSurvived = e; }
+    } else if (e.event === "candidate") {
+      candidateByKey[d.key] = e;
+      if (d.status === "ACCEPTED") acceptedKeys.add(d.key);
+    } else if (e.event === "triage") {
+      triageByKey[d.key] = d.verdict;
+    } else if (e.event === "resume") {
+      resume = e;
+    } else if (e.event === "night_done") {
+      nightDone = true;
+    }
+  }
+  const latest = upto.length ? upto[upto.length - 1] : null;
+  return {
+    upto: upto, mutants: mutants, caught: caught, blind: blind,
+    fixed: acceptedKeys.size, acceptedKeys: acceptedKeys,
+    triageByKey: triageByKey, candidateByKey: candidateByKey,
+    latestSurvived: latestSurvived, resume: resume, nightDone: nightDone,
+    stage: latest ? (STAGE_FOR[latest.event] || null) : null,
+    latest: latest
+  };
+}
+
+// ---------- Loading ----------
+let events = [];        // {data, event, time (ms epoch), index}
+let firstTime = 0;
+let report = null;      // string or null
+let current = 0;
+let playing = true;
+let rafId = null;
+let lastFrame = null;
+
+function fmtClock(msEpoch) {
+  return new Date(msEpoch).toISOString().slice(0, 19).replace("T", " ") + " UTC";
+}
+function fmtHMS(msEpoch) {
+  return new Date(msEpoch).toISOString().slice(11, 19);
+}
+function fmtElapsed(ms) {
+  const s = Math.floor(ms / 1000);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+function details(e) {
+  const d = e.data;
+  switch (e.event) {
+    case "night_start": return String(d.runId != null ? d.runId : "");
+    case "start": { const m = mutantsText(d.mutants); return m ? m + " mutant(s)" : ""; }
+    case "baseline_passed": return "sites: " + String(d.sites != null ? d.sites : "");
+    case "mutant": return [d.key, d.status, d.operator, d.replacement, "line " + d.line, (d.secs != null ? d.secs + "s" : "")].filter(function (x) { return x != null && x !== ""; }).join(" ");
+    case "resume": { const m = mutantsText(d.mutants); return String(d.reclaimed != null ? d.reclaimed : "") + " reclaimed" + (m ? ", " + m + " mutant(s)" : ""); }
+    case "sweep_done": return "remaining: " + String(d.remaining != null ? d.remaining : "");
+    case "triage": return String(d.key || "") + " " + String(d.verdict || "");
+    case "candidate": return [d.key, d.status, d.number != null ? "#" + d.number : "", Array.isArray(d.reasons) ? d.reasons.join("; ") : ""].filter(Boolean).join(" ");
+    case "author": return String(d.key || "") + " attempt " + String(d.attempt != null ? d.attempt : "") + " " + String(d.verdict || "");
+    case "gate": return "patches: " + String(d.patches != null ? d.patches : "") + " " + String(d.gate || "");
+    case "night_done": return "";
+    case "shift_done": return String(d.hours != null ? d.hours : "") + "h";
+    default: return "";
+  }
+}
+
+function render() {
+  const view = computeView(events, current, firstTime);
+  // Clock + progress
+  clockEl.textContent = events.length ? fmtClock(firstTime + current) : "—";
+  progressEl.textContent = fmtElapsed(current) + " / " + fmtElapsed(window.duration || 0);
+  if (document.activeElement !== scrub) scrub.value = String(Math.round(current));
+  // Pipeline
+  stageEls.forEach(function (el) {
+    el.classList.toggle("active", !!view.stage && el.getAttribute("data-stage") === view.stage);
+  });
+  // Counters
+  cPlanted.textContent = String(view.mutants.length);
+  cCaught.textContent = String(view.caught);
+  cBlind.textContent = String(view.blind);
+  cFixed.textContent = String(view.fixed);
+  // Banner: 20s of log time after a resume
+  if (view.resume && current - (view.resume.time - firstTime) < 20000) {
+    bannerEl.textContent = "Process killed. Restarted and resumed: " +
+      String(view.resume.data.reclaimed != null ? view.resume.data.reclaimed : 0) +
+      " unfinished job(s) reclaimed, finished work not repeated.";
+    bannerEl.classList.add("show");
+  } else {
+    bannerEl.classList.remove("show");
+  }
+  // Squares
+  while (squaresEl.firstChild) squaresEl.removeChild(squaresEl.firstChild);
+  const n = view.mutants.length;
+  const size = n > 200 ? 11 : n > 100 ? 14 : n > 60 ? 20 : 34;
+  for (const e of view.mutants) {
+    const d = e.data;
+    const sq = document.createElement("span");
+    sq.className = "square";
+    sq.style.width = size + "px";
+    sq.style.height = size + "px";
+    let color = "#3fb950";
+    if (d.status === "SURVIVED") color = view.acceptedKeys.has(d.key) ? "#58a6ff" : "#d29922";
+    sq.style.background = color;
+    sq.setAttribute("title", String(d.operator || "") + " " + String(d.replacement || "") + " line " + String(d.line != null ? d.line : ""));
+    sq.textContent = "";
+    squaresEl.appendChild(sq);
+  }
+  // Latest blind spot
+  while (blindBody.firstChild) blindBody.removeChild(blindBody.firstChild);
+  if (!view.latestSurvived) {
+    blindBody.textContent = "None found yet";
+  } else {
+    const d = view.latestSurvived.data;
+    const head = document.createElement("div");
+    head.textContent = String(d.operator || "") + "  " + String(d.replacement || "") + "  line " + String(d.line != null ? d.line : "");
+    blindBody.appendChild(head);
+    const tri = document.createElement("div");
+    const verdict = view.triageByKey[d.key];
+    tri.textContent = "Triage verdict: " + (verdict != null ? String(verdict) : "pending");
+    blindBody.appendChild(tri);
+    const cand = view.candidateByKey[d.key];
+    if (cand) {
+      const proof = document.createElement("div");
+      proof.className = "proof";
+      proof.textContent = proofText(cand.data);
+      blindBody.appendChild(proof);
+    }
+  }
+  // Morning report vs live log
+  const showReport = view.nightDone && report != null;
+  reportPanel.classList.toggle("show", showReport);
+  logPanel.style.display = showReport ? "none" : "";
+  if (showReport) reportText.textContent = report;
+  // Live log: last ~16 events
+  while (logLines.firstChild) logLines.removeChild(logLines.firstChild);
+  const tail = view.upto.slice(-16);
+  for (const e of tail) {
+    const line = document.createElement("div");
+    line.className = "log-line";
+    if (e.event === "mutant" && e.data.status === "SURVIVED") line.classList.add("survived");
+    if (e.event === "resume") line.classList.add("resume");
+    if (e.event === "candidate" && e.data.status === "ACCEPTED") line.classList.add("accepted");
+    line.textContent = fmtHMS(e.time) + "  " + e.event + (details(e) ? "  " + details(e) : "");
+    line.setAttribute("title", line.textContent);
+    logLines.appendChild(line);
+  }
+}
+
+function seek(ms) {
+  const max = window.duration || 0;
+  current = Math.max(0, Math.min(max, Number(ms) || 0));
+  render();
+}
+window.seek = seek;
+
+function setPlaying(p) {
+  playing = p;
+  playBtn.textContent = p ? "Pause" : "Play";
+  if (p) {
+    lastFrame = null;
+    if (rafId == null) rafId = requestAnimationFrame(tick);
+  } else if (rafId != null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+}
+function tick(ts) {
+  rafId = null;
+  if (!playing) return;
+  if (lastFrame == null) lastFrame = ts;
+  const dt = ts - lastFrame;
+  lastFrame = ts;
+  const speed = Number(speedSelect.value) || 1;
+  const next = current + dt * speed;
+  if (next >= (window.duration || 0)) {
+    seek(window.duration || 0);
+    setPlaying(false);
+    return;
+  }
+  seek(next);
+  rafId = requestAnimationFrame(tick);
+}
+playBtn.addEventListener("click", function () {
+  if (!playing && current >= (window.duration || 0) && (window.duration || 0) > 0) seek(0);
+  setPlaying(!playing);
+});
+speedSelect.addEventListener("change", function () { /* read live in tick */ });
+scrub.addEventListener("input", function () { seek(Number(scrub.value)); });
+
+window.duration = 0;
+window.ready = false;
+
+async function load() {
+  let logText;
+  try {
+    const res = await fetch("runs/evidence/" + run + "/run.log");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    logText = await res.text();
+  } catch (err) {
+    const msg = document.createElement("div");
+    msg.className = "error";
+    msg.textContent = "Could not load log for run \"" + run + "\": runs/evidence/" + run + "/run.log (" + (err && err.message ? err.message : err) + ").";
+    errorBox.appendChild(msg);
+    return;
+  }
+  const parsed = [];
+  const lines = logText.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    let obj;
+    try { obj = JSON.parse(line); } catch (e) { continue; }
+    if (!obj || typeof obj !== "object" || !obj.ts || !obj.event) continue;
+    const t = Date.parse(obj.ts);
+    if (Number.isNaN(t)) continue;
+    parsed.push({ data: obj, event: obj.event, time: t, index: i });
+  }
+  parsed.sort(function (a, b) { return (a.time - b.time) || (a.index - b.index); });
+  events = parsed;
+  firstTime = events.length ? events[0].time : 0;
+  window.duration = events.length ? (events[events.length - 1].time - firstTime) : 0;
+  scrub.max = String(Math.round(window.duration));
+  // Morning report is optional.
+  try {
+    const rres = await fetch("runs/evidence/" + run + "/morning-report.md");
+    if (rres.ok) report = await rres.text();
+  } catch (e) { report = null; }
+  seek(0);
+  window.ready = true;
+  setPlaying(true);
+}
+load();
+</script>
+</body>
+</html>

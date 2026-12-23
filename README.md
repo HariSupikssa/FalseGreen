@@ -11,8 +11,11 @@ verified each one.
 Built for the WeMakeDevs **Night Shift** hackathon with **Tirion** (build + test-writing worker),
 **Omega** (agents) and **SonarQube Cloud** (quality gate).
 
-**[Watch the demo (2:51)](https://github.com/HariSupikssa/FalseGreen/blob/run-evidence/demo.mp4)**: a real terminal session, rendered from its recording with waits shortened.
-Tirion writes a test for this repo, then the crew runs, is killed mid-mutant and resumes.
+**[Watch the demo](https://github.com/HariSupikssa/FalseGreen/blob/run-evidence/demo-2.mp4)** · **[Open the dashboard](https://harisupikssa.github.io/FalseGreen/dashboard.html)**
+
+The dashboard ([dashboard/index.html](dashboard/index.html), written by Tirion) replays a run from its real log. In the video, Tirion
+builds it, then the crew runs, is killed mid-mutant and resumes. Waits are shortened. An earlier
+terminal-only demo is [here](https://github.com/HariSupikssa/FalseGreen/blob/run-evidence/demo.mp4).
 
 ## The crew
 
