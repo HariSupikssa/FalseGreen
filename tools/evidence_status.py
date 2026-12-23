@@ -21,6 +21,9 @@ def render(log_path: str, run_id: str) -> str:
     verdicts = collections.Counter(e.get("verdict") for e in events if e["event"] == "triage")
     cands = collections.Counter(e.get("status") for e in events if e["event"] == "candidate")
     hours = (max(ts) - min(ts)).total_seconds() / 3600
+    ordered = sorted(ts)
+    gaps = [(b - a).total_seconds() / 3600 for a, b in zip(ordered, ordered[1:])]
+    stopped = sum(g for g in gaps if g > 0.5)  # the crew logs at least every ~15 min while alive
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     recent = "\n".join(f"- `{e['ts']}` {e['event']}" + (f" {e.get('key', '')} {e.get('status', e.get('verdict', ''))}" if e["event"] != "watch" else f" idle={e.get('idle')}")
                        for e in events[-12:])
@@ -28,7 +31,7 @@ def render(log_path: str, run_id: str) -> str:
 
 - Started (UTC): `{min(ts).isoformat(timespec='seconds')}`
 - Last event (UTC): `{max(ts).isoformat(timespec='seconds')}`
-- **Elapsed: {hours:.2f} h** · published `{now}`
+- **Active: {hours - stopped:.2f} h** ({hours:.2f} h first to last event, {stopped:.2f} h stopped) · published `{now}`
 - Target: python-humanize/humanize @ `064703f`
 - Mutants: {dict(last_mutants)}
 - Triage verdicts: {dict(verdicts)}

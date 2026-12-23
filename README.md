@@ -48,6 +48,8 @@ for the engine. The Omega crew and engine are covered by the CI and Sonar workfl
 
 ## Honest notes
 
+- **Run length:** night-1 was active for about 1.85 h in two sessions (6.11 h from first to last event,
+  4.26 h of that stopped). It is not a continuous 6-hour run. Details: [docs/PROGRESS.md](docs/PROGRESS.md).
 - Mutation target: `python-humanize/humanize` at `064703f` (open source, not employer code).
 - Tools used: Tirion (test-writing worker and repo work), Omega (agents), SonarQube Cloud,
   and **Claude Code**, which wrote a large part of the sweep, validator and crew code.

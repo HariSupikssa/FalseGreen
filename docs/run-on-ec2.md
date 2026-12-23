@@ -12,7 +12,7 @@ curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh |
 tirion auth set meta          # paste the Meta Model API key when asked (or any provider; see TIRION_PROVIDER)
 
 # 2. Project
-git clone https://github.com/dhanush-sathish/FalseGreen.git && cd FalseGreen
+git clone https://github.com/HariSupikssa/FalseGreen.git && cd FalseGreen
 python3 -m venv ~/fgvenv && ~/fgvenv/bin/pip install -e ./engine
 (cd omega && npm ci)
 docker build -f engine/docker/Dockerfile.target -t falsegreen/target-py312:local engine/docker
