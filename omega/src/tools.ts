@@ -12,6 +12,7 @@ import { isAbsolute } from "node:path";
 export const CLI_VERSION = "fg-cli/1";
 export const ENGINE_COMMANDS = [
   "inspect", "baseline", "mutate", "run-mutant", "validate", "patch", "report",
+  "sweep", "survivors", "verdict", "check-candidate", "record-gate",
 ] as const;
 
 export interface EngineResult {
@@ -51,6 +52,8 @@ export function tirionArgv(o: {
   resultFile: string;
   sessionId: string;
   timeoutSecs: number;
+  provider?: string;
+  model?: string;
 }): string[] {
   return [
     "-C", o.worktree,
@@ -65,6 +68,8 @@ export function tirionArgv(o: {
     "--output-schema-retries", "0",
     "--timeout", String(o.timeoutSecs),
     "--session-id", o.sessionId,
+    ...(o.provider ? ["--build-provider-profile", o.provider] : []),
+    ...(o.model ? ["--build-base-model", o.model, "--reasoning-effort", "low"] : []),
   ];
 }
 

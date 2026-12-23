@@ -33,9 +33,11 @@ def _is_constant_expr(node: ast.AST) -> bool:
                for n in ast.walk(node))
 
 
-def static_check(test_source: str, allowed_prefix: str = "test_") -> list:
+def static_check(test_source: str, allowed_prefix: str = "test_",
+                 allowed_imports: frozenset | set | None = None) -> list:
     """Return rejection reasons (empty = pass)."""
     reasons: list = []
+    allowed = ALLOWED_IMPORTS if allowed_imports is None else allowed_imports
     try:
         tree = ast.parse(test_source)
     except SyntaxError as exc:
@@ -52,7 +54,7 @@ def static_check(test_source: str, allowed_prefix: str = "test_") -> list:
             elif node.module:
                 mods = [node.module.split(".")[0]]
             for mod in mods:
-                if mod not in ALLOWED_IMPORTS:
+                if mod not in allowed:
                     reasons.append(f"disallowed-import: {mod}")
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             if node.func.id in BANNED_CALLS:
